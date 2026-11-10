@@ -346,7 +346,7 @@ class RotationTests(F2Basis):
         marcos = [a for a, p in self.plan(DIESE_WOCHE).items() if p == "marco"]
         self.client.force_login(self.marco)
         self.client.post(reverse("wg_verlassen"))
-        self.client.force_login(self.lena)
+        self.client.force_login(self.sara)                # Normales Mitglied: Admins sehen Entfallenes zum Umteilen
         r = self.client.get(reverse("aemtli_plan"))
         for ämtli in marcos:
             self.assertNotContains(r, ämtli)
@@ -454,3 +454,81 @@ class VerlaufTests(F2Basis):
         self.assertContains(r, "(gelöscht)")
         self.assertContains(r, "– entfallen")
         self.assertEqual(dict(r.context["pro_person"])["marco"], {"zugeteilt": 1, "erledigt": 1})
+
+
+class UmteilenTests(F2Basis):
+    """US-F2-06: Admin teilt ein Ämtli der laufenden Woche einer anderen Person zu."""
+
+    def setUp(self):
+        super().setUp()
+        self.aemtli("Bad", "Küche", "Abfall")
+        woche_planen(self.wg)
+        self.z = AemtliZuteilung.objects.get(aemtli__bezeichnung="Bad", woche_start=DIESE_WOCHE)
+        self.vorher = self.z.user
+        self.neu = next(u for u in (self.lena, self.marco, self.sara) if u != self.vorher)
+        self.client.force_login(self.lena)
+
+    def umteilen(self, person, z=None):
+        return self.client.post(reverse("aemtli_umteilen", args=[(z or self.z).pk]), {"person": person.pk})
+
+    def test_admin_teilt_um(self):
+        """US-F2-06/1: Die neue Person ist zuständig und sieht das Ämtli bei "Meine Ämtli"."""
+        self.assertRedirects(self.umteilen(self.neu), reverse("aemtli_plan"))
+        self.z.refresh_from_db()
+        self.assertEqual(self.z.user, self.neu)
+        self.client.force_login(self.neu)
+        r = self.client.get(reverse("aemtli_plan"))
+        self.assertIn("Bad", [z.aemtli.bezeichnung for z in r.context["meine"]])
+
+    def test_rotation_naechste_woche_unveraendert(self):
+        """US-F2-06/2: Ab nächster Woche gilt wieder die normale Rotation, als wäre nichts umgeteilt worden."""
+        reihe = [self.lena, self.marco, self.sara]
+        self.umteilen(self.neu)
+        woche_planen(self.wg, NAECHSTE_WOCHE)
+        erwartet = reihe[(reihe.index(self.vorher) + 1) % 3]
+        self.assertEqual(AemtliZuteilung.objects.get(aemtli=self.z.aemtli, woche_start=NAECHSTE_WOCHE).user, erwartet)
+
+    def test_mitglied_darf_nicht_umteilen(self):
+        """US-F2-06/3"""
+        self.client.force_login(self.marco)
+        self.assertEqual(self.umteilen(self.marco).status_code, 403)
+        self.z.refresh_from_db()
+        self.assertEqual(self.z.user, self.vorher)
+
+    def test_nur_aktive_mitglieder_der_wg(self):
+        """US-F2-06/4: Fremde und ausgetretene Personen sind nicht wählbar."""
+        fremd = make_user("fremd")
+        Mitgliedschaft.objects.create(user=fremd, wg=WG.objects.create(name="Andere"))
+        self.umteilen(fremd)
+        Mitgliedschaft.objects.get(user=self.neu).austreten()
+        self.umteilen(self.neu)
+        self.z.refresh_from_db()
+        self.assertEqual(self.z.user, self.vorher)
+
+    def test_vergangene_woche_und_erledigtes_gesperrt(self):
+        """US-F2-06/5: Nur offene Ämtli der laufenden Woche lassen sich umteilen."""
+        alt = AemtliZuteilung.objects.create(aemtli=self.z.aemtli, user=self.vorher, woche_start=LETZTE_WOCHE)
+        self.umteilen(self.neu, alt)
+        self.z.erledigt_am = timezone.now()
+        self.z.save()
+        self.umteilen(self.neu)
+        alt.refresh_from_db()
+        self.z.refresh_from_db()
+        self.assertEqual((alt.user, self.z.user), (self.vorher, self.vorher))
+
+    def test_entfallenes_neu_vergeben(self):
+        """US-F2-06/6: Das Ämtli einer ausgetretenen Person kann der Admin jemand anderem geben."""
+        Mitgliedschaft.objects.get(user=self.marco).austreten()
+        z = AemtliZuteilung.objects.filter(user=self.marco, woche_start=DIESE_WOCHE).first()
+        self.assertTrue(z.entfallen)
+        self.umteilen(self.sara, z)
+        z.refresh_from_db()
+        self.assertEqual((z.user, z.entfallen), (self.sara, False))
+        self.client.force_login(self.sara)
+        self.assertIn(z, self.client.get(reverse("aemtli_plan")).context["meine"])
+
+    def test_formular_nur_fuer_admin(self):
+        """Nur Admins sehen den Umteilen-Button."""
+        self.assertContains(self.client.get(reverse("aemtli_plan")), "Umteilen")
+        self.client.force_login(self.marco)
+        self.assertNotContains(self.client.get(reverse("aemtli_plan")), "Umteilen")

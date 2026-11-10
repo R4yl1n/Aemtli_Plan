@@ -44,6 +44,16 @@
       <span class="fw-semibold">{{ z.aemtli.bezeichnung }}</span>
       <span class="text-body-secondary">{{ z.user.username }}</span>
       <span class="ms-auto">{% include "aemtli/_status.html" %}</span>
+      {# Umteilen nur für Admins und nur, solange es offen ist: Erledigtes bleibt bei der Person, die es gemacht hat #}
+      {% if ist_admin and not z.erledigt %}
+      <form class="w-100 d-flex gap-2" method="post" action="{% url 'aemtli_umteilen' z.pk %}">{% csrf_token %}
+        <label class="visually-hidden" for="person-{{ z.pk }}">Neue Person für {{ z.aemtli.bezeichnung }}</label>
+        <select class="form-select form-select-sm" name="person" id="person-{{ z.pk }}">
+          {% for p in personen %}<option value="{{ p.pk }}"{% if p.pk == z.user_id %} selected{% endif %}>{{ p.username }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Umteilen</button>
+      </form>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>

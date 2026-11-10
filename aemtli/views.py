@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from wg.permissions import nur_wg_admin, nur_wg_mitglied
 
-from .forms import AemtliForm
+from .forms import AemtliForm, UmteilenForm
 from .models import Aemtli, AemtliZuteilung
 from .rotation import neues_aemtli_einplanen, woche_planen
 from .woche import montag, sonntag
@@ -20,12 +20,14 @@ from .woche import montag, sonntag
 VERLAUF_WOCHEN = 4                                        # US-F2-05/1
 
 
-def _plan_der_woche(wg, montag_):
-    """Zuteilungen, die im Plan einer Woche erscheinen: ohne entfallene und ohne gelöschte Ämtli."""
-    return (AemtliZuteilung.objects
-            .filter(aemtli__wg=wg, woche_start=montag_, entfallen=False, aemtli__geloescht_am__isnull=True)
-            .select_related("aemtli", "user")
-            .order_by("aemtli"))
+def _plan_der_woche(wg, montag_, mit_entfallenen=False):
+    """Zuteilungen, die im Plan einer Woche erscheinen: ohne gelöschte Ämtli und normalerweise
+    ohne entfallene. Admins sehen die entfallenen, damit sie sie jemand anderem geben können."""
+    zuteilungen = (AemtliZuteilung.objects
+                   .filter(aemtli__wg=wg, woche_start=montag_, aemtli__geloescht_am__isnull=True)
+                   .select_related("aemtli", "user")
+                   .order_by("aemtli"))
+    return zuteilungen if mit_entfallenen else zuteilungen.filter(entfallen=False)
 
 
 @nur_wg_mitglied
@@ -33,14 +35,38 @@ def plan(request):
     """Ämtliplan der laufenden Woche, mit den eigenen Ämtli zuoberst (US-F2-02)."""
     m = montag()
     woche_planen(request.wg, m)                           # Ersetzt einen Hintergrund-Job, siehe rotation.py
-    zuteilungen = list(_plan_der_woche(request.wg, m))
+    ist_admin = request.mitgliedschaft.ist_admin
+    zuteilungen = list(_plan_der_woche(request.wg, m, mit_entfallenen=ist_admin))
     return render(request, "aemtli/plan.html", {
         "montag": m,
         "sonntag": sonntag(m),
         "zuteilungen": zuteilungen,
-        "meine": [z for z in zuteilungen if z.user_id == request.user.pk],
-        "ist_admin": request.mitgliedschaft.ist_admin,
+        "meine": [z for z in zuteilungen if z.user_id == request.user.pk and not z.entfallen],
+        "ist_admin": ist_admin,
+        # Auswahl fürs Umteilen, nur für Admins nötig
+        "personen": UmteilenForm(wg=request.wg).fields["person"].queryset.order_by("username") if ist_admin else [],
     })
+
+
+@nur_wg_admin
+@require_POST
+def umteilen(request, pk):
+    """Admin gibt eine Zuteilung der laufenden Woche einer anderen Person, z.B. bei Ferien (US-F2-06).
+    Die Rotation der nächsten Wochen ändert sich dadurch nicht, weil sie nur von der Wochennummer abhängt."""
+    z = get_object_or_404(AemtliZuteilung, pk=pk, aemtli__wg=request.wg)  # Fremde WG ergibt 404
+    # Erledigtes bleibt bei der Person, die es gemacht hat, sonst stimmt der Verlauf nicht mehr
+    if z.woche_start != montag() or z.erledigt or z.aemtli.geloescht_am:
+        messages.error(request, "Dieses Ämtli kann nicht mehr umgeteilt werden.")
+        return redirect("aemtli_plan")
+    form = UmteilenForm(request.POST, wg=request.wg)
+    if not form.is_valid():
+        messages.error(request, "Bitte ein Mitglied der WG auswählen.")
+        return redirect("aemtli_plan")
+    z.user = form.cleaned_data["person"]
+    z.entfallen = False                                   # Ein entfallenes Ämtli wird so wieder vergeben
+    z.save(update_fields=["user", "entfallen"])
+    messages.success(request, f"«{z.aemtli.bezeichnung}» ist diese Woche bei {z.user.username}.")
+    return redirect("aemtli_plan")
 
 
 @nur_wg_mitglied

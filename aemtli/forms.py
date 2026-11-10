@@ -1,8 +1,21 @@
 # Formulare der App "aemtli".
 
 from django import forms
+from django.contrib.auth import get_user_model
 
 from .models import Aemtli
+
+
+class UmteilenForm(forms.Form):
+    """Admin gibt eine Zuteilung der laufenden Woche einer anderen Person (US-F2-06).
+    Nur aktive Mitglieder der eigenen WG sind wählbar, sonst könnte man per manipuliertem
+    Formular jemanden aus einer fremden WG oder eine ausgetretene Person eintragen."""
+    person = forms.ModelChoiceField(queryset=None)
+
+    def __init__(self, *args, wg, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["person"].queryset = get_user_model().objects.filter(
+            mitgliedschaften__wg=wg, mitgliedschaften__ausgetreten_am__isnull=True)
 
 
 class AemtliForm(forms.ModelForm):
