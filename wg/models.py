@@ -5,9 +5,11 @@ import uuid
 import string
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q, UniqueConstraint
 from django.utils import timezone
+
+from aemtli.woche import montag                           # woche.py importiert keine Models, also kein Zirkelimport
 
 
 def neuer_einladungscode():
@@ -72,9 +74,14 @@ class Mitgliedschaft(models.Model):
         return self.rolle == self.ADMIN
 
     def austreten(self):
-        """Beendet die Mitgliedschaft, ohne die Zeile zu löschen (Historie bleibt erhalten)."""
-        self.ausgetreten_am = timezone.now()
-        self.save(update_fields=["ausgetreten_am"])
+        """Beendet die Mitgliedschaft, ohne die Zeile zu löschen (Historie bleibt erhalten).
+        Offene Ämtli der laufenden Woche entfallen, statt neu verteilt zu werden (E-06)."""
+        with transaction.atomic():
+            self.ausgetreten_am = timezone.now()
+            self.save(update_fields=["ausgetreten_am"])
+            self.user.aemtli_zuteilungen.filter(
+                aemtli__wg=self.wg, woche_start__gte=montag(), erledigt_am__isnull=True,
+            ).update(entfallen=True)
 
     def __str__(self):
         return f"{self.user} in {self.wg}"

@@ -1,0 +1,15 @@
+{# Bestätigungsseite für "Ämtli löschen" (aemtli.views.loeschen), nur für Admins. Erst der Button unten löscht. #}
+{% extends "base.html" %}
+{% block title %}Ämtli löschen – Ämtli{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-danger">
+  <div class="card-body">
+    <h1 class="h4">Ämtli «{{ aemtli.bezeichnung }}» löschen?</h1>
+    <p>Es verschwindet ab sofort aus dem Plan und wird nicht mehr zugeteilt. Im Verlauf bleibt es sichtbar.</p>
+    <form class="d-flex gap-2" method="post">{% csrf_token %}
+      <button class="btn btn-danger" type="submit">Ja, löschen</button>
+      <a class="btn btn-outline-secondary" href="{% url 'aemtli_verwalten' %}">Abbrechen</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
