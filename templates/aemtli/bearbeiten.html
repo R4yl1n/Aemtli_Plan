@@ -1,0 +1,17 @@
+{# Ämtli bearbeiten (aemtli.views.bearbeiten), nur für Admins. #}
+{% extends "base.html" %}
+{% block title %}Ämtli bearbeiten – Ämtli{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">«{{ aemtli.bezeichnung }}» bearbeiten</h1>
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Speichern</button>
+        <a class="btn btn-outline-secondary" href="{% url 'aemtli_verwalten' %}">Abbrechen</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

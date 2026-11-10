@@ -21,6 +21,8 @@
       <div class="collapse navbar-collapse" id="hauptmenue">                 {# Inhalt, der auf dem Handy eingeklappt wird #}
         {% if user.is_authenticated %}                                      {# Eingeloggt: #}
           <ul class="navbar-nav me-auto">                                   {# me-auto = Links nach links, Rest nach rechts schieben #}
+            <li class="nav-item"><a class="nav-link" href="{% url 'aemtli_plan' %}">Ämtliplan</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'aemtli_verlauf' %}">Verlauf</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'wg_detail' %}">Meine WG</a></li>  {# Link zur eigenen WG #}
           </ul>
           {# Logout muss per POST erfolgen; csrf_token schützt vor fremden Formularen #}

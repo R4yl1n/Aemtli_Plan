@@ -1,0 +1,72 @@
+{# Ämtliplan der laufenden Woche (aemtli.views.plan). Die eigenen Ämtli stehen zuoberst, #}
+{# damit Marco sie auf dem Handy ohne Scrollen sieht und mit einem Klick abhaken kann. #}
+{% extends "base.html" %}
+{% block title %}Ämtliplan – Ämtli{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-baseline column-gap-3 mb-4">
+  <h1 class="h3 mb-0">Ämtliplan</h1>
+  <span class="text-body-secondary">Woche vom {{ montag|date:"d.m." }} bis {{ sonntag|date:"d.m.Y" }}</span>
+</div>
+
+<h2 class="h5">Meine Ämtli</h2>
+<div class="card shadow-sm mb-4">
+  {% if meine %}
+  <ul class="list-group list-group-flush">
+    {% for z in meine %}
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold fs-5">{{ z.aemtli.bezeichnung }}</span>
+      {% include "aemtli/_status.html" %}
+      {# Der Zielzustand steht im Formular, damit ein Doppelklick nicht wieder zurückschaltet #}
+      <form class="ms-auto" method="post" action="{% url 'aemtli_status' z.pk %}">{% csrf_token %}
+        {% if z.erledigt %}
+        <input type="hidden" name="erledigt" value="0">
+        <button class="btn btn-outline-secondary" type="submit">Rückgängig</button>
+        {% else %}
+        <input type="hidden" name="erledigt" value="1">
+        <button class="btn btn-success" type="submit">✓ Erledigt</button>
+        {% endif %}
+      </form>
+      {% if z.aemtli.beschreibung %}<div class="w-100 small text-body-secondary">{{ z.aemtli.beschreibung }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body">Du hast diese Woche frei.</div>
+  {% endif %}
+</div>
+
+<h2 class="h5">Alle Ämtli dieser Woche</h2>
+<div class="card shadow-sm">
+  {% if zuteilungen %}
+  <ul class="list-group list-group-flush">
+    {% for z in zuteilungen %}
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold">{{ z.aemtli.bezeichnung }}</span>
+      <span class="text-body-secondary">{{ z.user.username }}</span>
+      <span class="ms-auto">{% include "aemtli/_status.html" %}</span>
+      {# Umteilen nur für Admins und nur, solange es offen ist: Erledigtes bleibt bei der Person, die es gemacht hat #}
+      {% if ist_admin and not z.erledigt %}
+      <form class="w-100 d-flex gap-2" method="post" action="{% url 'aemtli_umteilen' z.pk %}">{% csrf_token %}
+        <label class="visually-hidden" for="person-{{ z.pk }}">Neue Person für {{ z.aemtli.bezeichnung }}</label>
+        <select class="form-select form-select-sm" name="person" id="person-{{ z.pk }}">
+          {% for p in personen %}<option value="{{ p.pk }}"{% if p.pk == z.user_id %} selected{% endif %}>{{ p.username }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Umteilen</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body">
+    Noch keine Ämtli erfasst.
+    {% if ist_admin %}<a href="{% url 'aemtli_verwalten' %}">Jetzt Ämtli erfassen</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+  <a class="btn btn-outline-primary" href="{% url 'aemtli_verlauf' %}">Verlauf</a>
+  {% if ist_admin %}<a class="btn btn-outline-primary" href="{% url 'aemtli_verwalten' %}">Ämtli verwalten</a>{% endif %}
+</div>
+{% endblock %}

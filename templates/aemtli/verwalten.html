@@ -1,0 +1,38 @@
+{# Ämtli verwalten (aemtli.views.verwalten), nur für Admins. #}
+{% extends "base.html" %}
+{% block title %}Ämtli verwalten – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Ämtli verwalten</h1>
+
+<div class="card shadow-sm mb-4">
+  {% if aemtli_liste %}
+  <ul class="list-group list-group-flush">
+    {% for a in aemtli_liste %}
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold">{{ a.bezeichnung }}</span>
+      {% if a.beschreibung %}<span class="small text-body-secondary">{{ a.beschreibung }}</span>{% endif %}
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'aemtli_bearbeiten' a.pk %}">Bearbeiten</a>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'aemtli_loeschen' a.pk %}">Löschen</a>  {# Führt zuerst auf eine Bestätigungsseite #}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body">Noch keine Ämtli erfasst.</div>
+  {% endif %}
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h2 class="h5">Neues Ämtli</h2>
+    <p class="small text-body-secondary">Es wird schon für diese Woche zugeteilt und rotiert danach jeden Montag weiter.</p>
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <button class="btn btn-primary" type="submit">Erfassen</button>
+    </form>
+  </div>
+</div>
+
+<a class="btn btn-outline-secondary mt-4" href="{% url 'aemtli_plan' %}">Zurück zum Plan</a>
+{% endblock %}

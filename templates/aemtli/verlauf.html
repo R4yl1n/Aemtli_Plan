@@ -1,0 +1,40 @@
+{# Verlauf der letzten Wochen (aemtli.views.verlauf): zuerst die Bilanz pro Person, dann jede Woche. #}
+{% extends "base.html" %}
+{% block title %}Verlauf – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Verlauf</h1>
+
+{% if wochen %}
+<h2 class="h5">Pro Person</h2>
+<div class="card shadow-sm mb-4">
+  <ul class="list-group list-group-flush">
+    {% for name, zahlen in pro_person %}
+    <li class="list-group-item d-flex align-items-center gap-2">
+      <span class="fw-semibold">{{ name }}</span>
+      <span class="ms-auto">{{ zahlen.erledigt }} von {{ zahlen.zugeteilt }} erledigt</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+{% for w in wochen %}
+<h2 class="h5">{{ w.montag|date:"d.m." }} – {{ w.sonntag|date:"d.m.Y" }}{% if w.laufend %} <span class="badge text-bg-primary">laufend</span>{% endif %}</h2>
+<div class="card shadow-sm mb-4">
+  <ul class="list-group list-group-flush">
+    {% for z in w.zuteilungen %}
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold">{{ z.aemtli.bezeichnung }}</span>
+      {% if z.aemtli.geloescht_am %}<span class="small text-body-secondary">(gelöscht)</span>{% endif %}
+      <span class="text-body-secondary">{{ z.user.username }}</span>
+      <span class="ms-auto">{% include "aemtli/_status.html" %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% else %}
+<div class="card shadow-sm"><div class="card-body">Noch keine Ämtli zugeteilt.</div></div>
+{% endif %}
+
+<a class="btn btn-outline-secondary" href="{% url 'aemtli_plan' %}">Zurück zum Plan</a>
+{% endblock %}

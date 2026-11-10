@@ -5,5 +5,6 @@ from django.urls import include, path                     # include = URL-Datei 
 
 urlpatterns = [
     path('accounts/', include('accounts.urls')),          # /accounts/... -> Login, Logout, Registrierung
-    path('', include('wg.urls')),                         # /  und /wg/... -> Startseite und WG-Verwaltung
+    path('aemtli/', include('aemtli.urls')),              # /aemtli/... -> Ämtliplan, Verlauf, Ämtli verwalten (F2)
+    path('', include('wg.urls')),                        # /  und /wg/... -> Startseite und WG-Verwaltung
 ]

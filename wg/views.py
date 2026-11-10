@@ -18,9 +18,9 @@ def _hat_wg(user):
 
 @login_required
 def home(request):
-    """Startseite "/": mit WG zur Übersicht, ohne WG zu "erstellen oder beitreten"."""
+    """Startseite "/": mit WG zum Ämtliplan, ohne WG zu "erstellen oder beitreten"."""
     if _hat_wg(request.user):
-        return redirect("wg_detail")
+        return redirect("aemtli_plan")                    # US-F2-02/1: das eigene Ämtli als Erstes sehen
     return redirect("wg_start")
 
 
