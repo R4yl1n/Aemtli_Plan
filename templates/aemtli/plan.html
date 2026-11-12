@@ -42,14 +42,17 @@
     {% for z in zuteilungen %}
     <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
       <span class="fw-semibold">{{ z.aemtli.bezeichnung }}</span>
-      <span class="text-body-secondary">{{ z.user.username }}</span>
+      {# Entfallen heisst: Die Person ist ausgetreten. Ihr Name würde sonst so wirken, als hätte sie das Ämtli noch #}
+      <span class="text-body-secondary">{% if z.entfallen %}niemand{% else %}{{ z.user.username }}{% endif %}</span>
       <span class="ms-auto">{% include "aemtli/_status.html" %}</span>
       {# Umteilen nur für Admins und nur, solange es offen ist: Erledigtes bleibt bei der Person, die es gemacht hat #}
       {% if ist_admin and not z.erledigt %}
       <form class="w-100 d-flex gap-2" method="post" action="{% url 'aemtli_umteilen' z.pk %}">{% csrf_token %}
         <label class="visually-hidden" for="person-{{ z.pk }}">Neue Person für {{ z.aemtli.bezeichnung }}</label>
         <select class="form-select form-select-sm" name="person" id="person-{{ z.pk }}">
-          {% for p in personen %}<option value="{{ p.pk }}"{% if p.pk == z.user_id %} selected{% endif %}>{{ p.username }}</option>{% endfor %}
+          {# Bei Entfallenem nichts vorauswählen: Tritt die Person wieder bei, stünde sie sonst schon drin #}
+          {% if z.entfallen %}<option value="" selected disabled>Person wählen …</option>{% endif %}
+          {% for p in personen %}<option value="{{ p.pk }}"{% if p.pk == z.user_id and not z.entfallen %} selected{% endif %}>{{ p.username }}</option>{% endfor %}
         </select>
         <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Umteilen</button>
       </form>

@@ -355,6 +355,22 @@ class RotationTests(F2Basis):
         self.assertNotIn("marco", self.plan(NAECHSTE_WOCHE).values())
         self.assertEqual(len(self.plan(NAECHSTE_WOCHE)), 3)
 
+    def test_admin_sieht_ausgetretene_nicht_mehr_als_zustaendig(self):
+        """Admins sehen Entfallenes zum Umteilen, aber ohne die ausgetretene Person. Auch nach
+        einem Wiedereintritt darf sie nicht als zuständig erscheinen oder vorausgewählt sein."""
+        self.aemtli("Bad", "Küche", "Abfall")
+        woche_planen(self.wg)
+        z = AemtliZuteilung.objects.get(user=self.marco, woche_start=DIESE_WOCHE)
+        Mitgliedschaft.objects.get(user=self.marco).austreten()
+        Mitgliedschaft.objects.create(user=self.marco, wg=self.wg)   # Wiedereintritt in derselben Woche
+        self.client.force_login(self.lena)
+        r = self.client.get(reverse("aemtli_plan"))
+        zeile = r.content.decode().split(f'id="person-{z.pk}"')[0].rsplit("<li", 1)[1]
+        self.assertIn("niemand", zeile)
+        self.assertNotIn("marco", zeile)
+        self.assertNotContains(r, f'<option value="{self.marco.pk}" selected>')
+        self.assertNotIn(z, r.context["meine"])
+
     def test_austritt_erledigtes_bleibt(self):
         """Was die Person vor dem Austritt erledigt hat, bleibt erledigt und zählt im Verlauf."""
         self.aemtli("Bad")
