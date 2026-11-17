@@ -190,6 +190,16 @@ class BeitrittTests(TestCase):
         self.client.post(reverse("wg_beitreten"), {"code": alt})  # Mit altem Code versuchen
         self.assertFalse(Mitgliedschaft.objects.filter(user=self.sara).exists())  # Beitritt abgelehnt
 
+    def test_erneuern_braucht_bestaetigung(self):
+        """GET zeigt nur eine Rückfrage, der Code bleibt gleich. Erst POST ersetzt ihn."""
+        alt = self.wg.einladungscode
+        self.client.force_login(self.lena)
+        r = self.client.get(reverse("code_erneuern"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Ja, neuen Code erzeugen")
+        self.wg.refresh_from_db()
+        self.assertEqual(self.wg.einladungscode, alt)
+
     def test_mitglied_kann_code_nicht_erneuern(self):
         """Nur Admins dürfen den Code erneuern."""
         Mitgliedschaft.objects.create(user=self.sara, wg=self.wg)  # Sara als normales Mitglied

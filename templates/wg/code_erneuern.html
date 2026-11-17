@@ -1,0 +1,16 @@
+{# Bestätigungsseite für "Code erneuern" (wg.views.code_erneuern), nur für Admins. Erst der Button unten ersetzt den Code. #}
+{% extends "base.html" %}
+{% block title %}Code erneuern – Ämtli{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-warning">                                 {# Gelb statt rot: folgenreich, aber es gehen keine Daten verloren #}
+  <div class="card-body">
+    <h1 class="h4">Einladungscode erneuern?</h1>
+    <p>Der bisherige Code <code class="einladungscode">{{ wg.einladungscode }}</code> funktioniert danach nicht mehr.
+       Wer ihn schon erhalten, aber noch nicht beigetreten ist, braucht den neuen Code. Wer schon Mitglied ist, bleibt es.</p>
+    <form class="d-flex gap-2" method="post">{% csrf_token %}               {# Ohne action: schickt an dieselbe Adresse (POST) #}
+      <button class="btn btn-warning" type="submit">Ja, neuen Code erzeugen</button>
+      <a class="btn btn-outline-secondary" href="{% url 'wg_detail' %}">Abbrechen</a>  {# Zurück ohne Änderung #}
+    </form>
+  </div>
+</div>
+{% endblock %}

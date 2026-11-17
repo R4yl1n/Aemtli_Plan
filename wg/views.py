@@ -186,11 +186,13 @@ def wg_loeschen(request):
 
 
 @nur_wg_admin
-@require_POST
 def code_erneuern(request):
-    """Admin erzeugt einen neuen Einladungscode. Der alte Code funktioniert danach nicht mehr,
-    z.B. wenn er an die falsche Person ging."""
+    """Admin erzeugt einen neuen Einladungscode, z.B. wenn der alte an die falsche Person ging.
+    GET zeigt eine Bestätigungsseite, POST erneuert: Wer den alten Code schon erhalten hat, kann
+    danach nicht mehr beitreten, das soll nicht durch einen Fehlklick passieren."""
+    if request.method != "POST":                          # GET ändert nie etwas, sondern fragt nur nach
+        return render(request, "wg/code_erneuern.html", {"wg": request.wg})
     request.wg.einladungscode = neuer_einladungscode()
-    request.wg.save()
+    request.wg.save(update_fields=["einladungscode"])
     messages.success(request, "Neuer Einladungscode erzeugt.")
     return redirect("wg_detail")
