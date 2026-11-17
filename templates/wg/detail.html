@@ -1,6 +1,7 @@
 {# Übersicht der eigenen WG (wg.views.wg_detail): Einladungscode und Mitgliederliste. #}
 {# Verwaltungs-Buttons sehen nur Admins (ist_admin). Die Views prüfen das zusätzlich. #}
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ wg.name }} – Ämtli{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
@@ -9,13 +10,21 @@
 </div>
 
 <div class="card shadow-sm mb-4">                                           {# Karte mit dem Einladungscode #}
-  <div class="card-body d-flex flex-wrap align-items-center gap-2">         {# flex-wrap = auf dem Handy umbrechen statt überlaufen #}
-    <span>Einladungscode:</span>
-    <code class="fs-5">{{ wg.einladungscode }}</code>                        {# Diesen Code an neue Mitbewohner weitergeben #}
-    {% if ist_admin %}
-    {# Neuen Code erzeugen, z.B. wenn der alte an die falsche Person ging #}
-    <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'code_erneuern' %}">Code erneuern</a>  {# Führt zuerst auf eine Bestätigungsseite #}
-    {% endif %}
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2">                 {# flex-wrap = auf dem Handy umbrechen statt überlaufen #}
+      <span>Einladungscode:</span>
+      <code class="einladungscode fs-5">{{ wg.einladungscode }}</code>  {# Diesen Code an neue Mitbewohner weitergeben #}
+      <button class="btn btn-sm btn-outline-primary" type="button" data-kopieren="{{ wg.einladungscode }}">Code kopieren</button>
+      {% if ist_admin %}
+      {# Neuen Code erzeugen, z.B. wenn der alte an die falsche Person ging #}
+      <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'code_erneuern' %}">Code erneuern</a>  {# Führt zuerst auf eine Bestätigungsseite #}
+      {% endif %}
+    </div>
+    {# Link statt Code: Wer ihn öffnet, findet das Beitrittsfeld schon ausgefüllt #}
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+      <span class="small text-body-secondary text-break">Oder diesen Link schicken: {{ einladungslink }}</span>
+      <button class="btn btn-sm btn-outline-primary" type="button" data-kopieren="{{ einladungslink }}">Link kopieren</button>
+    </div>
   </div>
 </div>
 
@@ -47,4 +56,5 @@
   <a class="btn btn-danger" href="{% url 'wg_loeschen' %}">WG löschen</a>                     {# Nur für Admins #}
   {% endif %}
 </div>
+<script src="{% static 'js/kopieren.js' %}"></script>
 {% endblock %}

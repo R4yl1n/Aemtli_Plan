@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import BeitrittForm, WGForm
@@ -31,7 +32,8 @@ def wg_start(request):
         return redirect("wg_detail")
     return render(request, "wg/start.html", {
         "erstellen_form": WGForm(),
-        "beitritt_form": BeitrittForm(),
+        # Über den Einladungslink (?code=...) ist das Feld schon ausgefüllt, Sara muss nur noch klicken
+        "beitritt_form": BeitrittForm(initial={"code": request.GET.get("code", "")}),
     })
 
 
@@ -89,6 +91,8 @@ def wg_detail(request):
     """Übersicht der eigenen WG: Name, Einladungscode, aktive Mitglieder."""
     return render(request, "wg/detail.html", {
         "wg": request.wg,
+        # Absolute Adresse, damit der Link auch in einer Chat-Nachricht funktioniert
+        "einladungslink": request.build_absolute_uri(f"{reverse('wg_start')}?code={request.wg.einladungscode}"),
         "mitgliedschaften": request.wg.mitglieder.aktive().select_related("user"),  # select_related: Benutzernamen ohne Zusatzabfrage pro Zeile
         "ist_admin": request.mitgliedschaft.ist_admin,    # Nur für die Anzeige der Buttons, die Views prüfen selbst
     })

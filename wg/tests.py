@@ -190,6 +190,15 @@ class BeitrittTests(TestCase):
         self.client.post(reverse("wg_beitreten"), {"code": alt})  # Mit altem Code versuchen
         self.assertFalse(Mitgliedschaft.objects.filter(user=self.sara).exists())  # Beitritt abgelehnt
 
+    def test_einladungslink_fuellt_code_aus(self):
+        """Die WG-Seite zeigt einen Link, der das Beitrittsfeld mit dem Code vorausfüllt."""
+        self.client.force_login(self.lena)
+        link = self.client.get(reverse("wg_detail")).context["einladungslink"]
+        self.assertTrue(link.endswith(f"{reverse('wg_start')}?code={self.wg.einladungscode}"))
+        self.client.force_login(self.sara)
+        r = self.client.get(link)
+        self.assertEqual(r.context["beitritt_form"]["code"].value(), self.wg.einladungscode)
+
     def test_erneuern_braucht_bestaetigung(self):
         """GET zeigt nur eine Rückfrage, der Code bleibt gleich. Erst POST ersetzt ihn."""
         alt = self.wg.einladungscode

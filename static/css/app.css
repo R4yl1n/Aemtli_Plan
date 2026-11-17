@@ -2,3 +2,6 @@
 
 body { background-color: #f8f9fa; }                       /* Leicht grauer Hintergrund, damit sich die weissen Karten abheben */
 .form-text ul { margin-bottom: 0; padding-left: 1.2rem; } /* Djangos Passwort-Hinweise (Liste) kompakt darstellen */
+/* Einladungscode: dunkel auf hellgrau statt Bootstraps Pink, das nur knapp WCAG AA erreicht (13:1 statt 4.5:1).
+   Sperrschrift, damit sich die 8 Zeichen beim Abtippen gut auseinanderhalten lassen. */
+.einladungscode { color: var(--bs-body-color); background-color: var(--bs-secondary-bg); padding: .1em .4em; border-radius: .25rem; letter-spacing: .12em; }
