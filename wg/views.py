@@ -101,6 +101,20 @@ def _letzter_admin(m):
 
 
 @nur_wg_admin
+def wg_umbenennen(request):
+    """Admin ändert den Namen der WG, z.B. nach einem Umzug (US-F1-07)."""
+    # Eigene Instanz statt request.wg: Ein ungültiger Name würde sonst schon das Objekt verändern,
+    # mit dem base.html und die Fehlerseite den alten Namen anzeigen
+    wg = WG.objects.get(pk=request.wg.pk)
+    form = WGForm(request.POST or None, instance=wg)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Die WG heisst jetzt «{wg.name}».")
+        return redirect("wg_detail")
+    return render(request, "wg/umbenennen.html", {"form": form, "wg": request.wg})
+
+
+@nur_wg_admin
 def mitglied_entfernen(request, pk):
     """Admin entfernt ein Mitglied aus der WG. GET zeigt eine Bestätigungsseite, POST führt es aus."""
     # Filter auf die eigene WG: Fremde oder bereits ausgetretene Mitgliedschaften ergeben 404

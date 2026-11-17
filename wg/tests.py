@@ -262,6 +262,41 @@ class VerwaltungTests(TestCase):
         self.assertContains(r, "lena")                    # Lena steht in der Liste
 
 
+class UmbenennenTests(TestCase):
+    """US-F1-07: Admin ändert den Namen der WG."""
+
+    def setUp(self):
+        """WG mit Lena als Admin und Marco als Mitglied."""
+        self.wg = WG.objects.create(name="Altbau")
+        self.lena, self.marco = make_user("lena"), make_user("marco")
+        Mitgliedschaft.objects.create(user=self.lena, wg=self.wg, rolle=Mitgliedschaft.ADMIN)
+        Mitgliedschaft.objects.create(user=self.marco, wg=self.wg)
+
+    def test_admin_benennt_um_alle_sehen_es(self):
+        """US-F1-07/1: Der neue Name ist gespeichert und erscheint auch bei den Mitgliedern."""
+        self.client.force_login(self.lena)
+        r = self.client.post(reverse("wg_umbenennen"), {"name": "Neubau"})
+        self.assertRedirects(r, reverse("wg_detail"))
+        self.client.force_login(self.marco)
+        self.assertContains(self.client.get(reverse("wg_detail")), "Neubau")
+
+    def test_leerer_name_behaelt_alten(self):
+        """US-F1-07/2: Ohne Namen bleibt der alte bestehen, und es erscheint eine Fehlermeldung."""
+        self.client.force_login(self.lena)
+        r = self.client.post(reverse("wg_umbenennen"), {"name": "  "})
+        self.assertEqual(r.status_code, 200)              # Formular mit Fehler erneut angezeigt
+        self.assertTrue(r.context["form"].errors)
+        self.wg.refresh_from_db()
+        self.assertEqual(self.wg.name, "Altbau")
+
+    def test_mitglied_darf_nicht_umbenennen(self):
+        """US-F1-07/3: Normale Mitglieder erhalten 403, der Name bleibt."""
+        self.client.force_login(self.marco)
+        self.assertEqual(self.client.post(reverse("wg_umbenennen"), {"name": "Gekapert"}).status_code, 403)
+        self.wg.refresh_from_db()
+        self.assertEqual(self.wg.name, "Altbau")
+
+
 class VerlassenTests(TestCase):
     """US-F1-06: Ein Mitglied verlässt die WG selbst."""
 
