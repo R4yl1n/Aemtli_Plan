@@ -451,6 +451,10 @@ class VerlaufTests(F2Basis):
         self.zuteilen(self.bad, self.marco, 1, erledigt=True)
         self.zuteilen(self.kueche, self.marco, 1, erledigt=False)
         self.zuteilen(self.bad, self.marco, 2, erledigt=True)
+        # Die laufende Woche bei Sara einplanen: Sonst plant der Verlauf sie selbst, und ob Marco
+        # dabei etwas erhält, hängt von der Wochennummer ab (jede dritte Woche wäre der Test rot)
+        self.zuteilen(self.bad, self.sara, 0, erledigt=False)
+        self.zuteilen(self.kueche, self.sara, 0, erledigt=False)
         r = self.client.get(reverse("aemtli_verlauf"))
         self.assertEqual(dict(r.context["pro_person"])["marco"], {"zugeteilt": 3, "erledigt": 2})
         self.assertContains(r, "2 von 3 erledigt")
