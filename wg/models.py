@@ -1,8 +1,6 @@
 # Datenmodelle der App "wg": die WG selbst und wer darin Mitglied ist.
 
-import random
-import uuid
-import string
+import secrets
 
 from django.conf import settings
 from django.db import models, transaction
@@ -11,10 +9,18 @@ from django.utils import timezone
 
 from aemtli.woche import montag                           # woche.py importiert keine Models, also kein Zirkelimport
 
+# Ohne 0/O, 1/I/L und ohne Kleinbuchstaben: Der Code wird oft abgetippt oder vorgelesen
+CODE_ZEICHEN = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+CODE_LAENGE = 8                                           # 31^8 ≈ 850 Mrd. Möglichkeiten, für eine WG-Einladung genug
+
 
 def neuer_einladungscode():
-    """Zufälliger 32-stelliger Code. uuid4 ist zufällig genug, dass man ihn nicht erraten kann."""
-    return  ''.join(random.choices(string.ascii_letters + string.digits, k=8))
+    """Zufälliger 8-stelliger Code. secrets statt random, weil random vorhersagbar ist.
+    Kollisionen sind sehr unwahrscheinlich, werden aber trotzdem neu gewürfelt, weil das Feld unique ist."""
+    while True:
+        code = "".join(secrets.choice(CODE_ZEICHEN) for _ in range(CODE_LAENGE))
+        if not WG.objects.filter(einladungscode=code).exists():
+            return code
 
 
 class WG(models.Model):

@@ -24,8 +24,11 @@ class BeitrittForm(forms.Form):
         cleaned_data = super().clean()
         code = cleaned_data.get("code")                   # Fehlt, wenn das Feld schon leer/ungültig war
         if code:                                          # Leerzeichen am Rand entfernt das CharField bereits selbst
-            try:
-                cleaned_data["wg"] = WG.objects.get(einladungscode=code)
-            except WG.DoesNotExist:
+            # Neue Codes bestehen nur aus Grossbuchstaben, darum ist die Schreibweise beim Eingeben egal.
+            # Der unveränderte Code bleibt in der Suche, damit ältere Codes mit Kleinbuchstaben weiter gelten.
+            wg = WG.objects.filter(einladungscode__in={code, code.upper()}).first()
+            if wg is None:
                 self.add_error("code", "Ungültiger Einladungscode.")  # Fehler direkt beim Feld anzeigen
+            else:
+                cleaned_data["wg"] = wg
         return cleaned_data

@@ -144,6 +144,32 @@ class BeitrittTests(TestCase):
         self.client.post(reverse("wg_beitreten"), {"code": f"  {self.wg.einladungscode}  "})
         self.assertEqual(self.sara.aktive_mitgliedschaft.wg, self.wg)
 
+    def test_code_ist_8_stellig_und_eindeutig_lesbar(self):
+        """Der Code hat 8 Zeichen und enthält nichts, was man beim Abtippen verwechseln kann."""
+        code = self.wg.einladungscode
+        self.assertEqual(len(code), 8)
+        self.assertFalse(set(code) & set("0O1IL"))
+        self.assertEqual(code, code.upper())
+
+    def test_code_kleingeschrieben_gilt(self):
+        """Ob der Code gross oder klein eingetippt wird, spielt keine Rolle."""
+        self.client.post(reverse("wg_beitreten"), {"code": self.wg.einladungscode.lower()})
+        self.assertEqual(self.sara.aktive_mitgliedschaft.wg, self.wg)
+
+    def test_alter_code_mit_kleinbuchstaben_gilt_weiter(self):
+        """Vor der Umstellung erzeugte Codes enthielten Kleinbuchstaben und funktionieren weiterhin."""
+        self.wg.einladungscode = "abCD23ef"
+        self.wg.save()
+        self.client.post(reverse("wg_beitreten"), {"code": "abCD23ef"})
+        self.assertEqual(self.sara.aktive_mitgliedschaft.wg, self.wg)
+
+    @mock.patch("wg.models.secrets.choice", side_effect=list("AAAAAAAA" "AAAAAAAA" "BBBBBBBB"))
+    def test_kollision_wird_neu_gewuerfelt(self, _):
+        """Ist ein Code schon vergeben, wird ein anderer erzeugt statt eines DB-Fehlers."""
+        self.wg.einladungscode = "AAAAAAAA"
+        self.wg.save()
+        self.assertEqual(WG.objects.create(name="Zweite").einladungscode, "BBBBBBBB")
+
     def test_mitglied_kann_keiner_anderen_wg_beitreten(self):
         """Wer schon in einer WG ist, bleibt dort, auch mit einem gültigen Code einer anderen WG."""
         Mitgliedschaft.objects.create(user=self.sara, wg=self.wg)  # Sara ist schon in der WG von Lena
