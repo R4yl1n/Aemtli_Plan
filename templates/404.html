@@ -1,0 +1,13 @@
+{# Eigene Seite für "404 Nicht gefunden", z.B. bei einem alten Link auf ein gelöschtes Ämtli. #}
+{# Django verwendet sie automatisch, sobald DEBUG aus ist. Mit Layout, damit man von hier weiterkommt. #}
+{% extends "base.html" %}
+{% block title %}Nicht gefunden – Ämtli{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">Seite nicht gefunden</h1>
+    <p>Diese Seite gibt es nicht oder nicht mehr. Vielleicht wurde sie gelöscht, oder sie gehört zu einer anderen WG.</p>
+    <a class="btn btn-primary" href="/">Zur Startseite</a>
+  </div>
+</div>
+{% endblock %}

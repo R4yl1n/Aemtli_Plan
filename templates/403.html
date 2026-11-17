@@ -1,0 +1,13 @@
+{# Eigene Seite für "403 Verboten", z.B. bei einer Admin-Seite oder einem fremden Ämtli. #}
+{# Django verwendet sie automatisch, sobald DEBUG aus ist. Mit Layout, damit man von hier weiterkommt. #}
+{% extends "base.html" %}
+{% block title %}Kein Zugriff – Ämtli{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">Kein Zugriff</h1>
+    <p>Dafür fehlen dir die Rechte, z.B. weil die Aktion nur für Admins ist oder das Ämtli jemand anderem gehört.</p>
+    <a class="btn btn-primary" href="/">Zur Startseite</a>
+  </div>
+</div>
+{% endblock %}

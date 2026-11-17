@@ -307,6 +307,29 @@ class VerwaltungTests(TestCase):
         self.assertContains(r, "lena")                    # Lena steht in der Liste
 
 
+class FehlerseitenTests(TestCase):
+    """Bei 403 und 404 erscheint eine Seite mit Layout und Weg zurück, nicht nur ein Text."""
+
+    def setUp(self):
+        self.wg = WG.objects.create(name="WG")
+        self.marco = make_user("marco")
+        Mitgliedschaft.objects.create(user=self.marco, wg=self.wg)
+        self.client.force_login(self.marco)
+
+    def test_403_mit_layout(self):
+        r = self.client.get(reverse("wg_loeschen"))       # Admin-Seite als normales Mitglied
+        self.assertEqual(r.status_code, 403)
+        self.assertTemplateUsed(r, "403.html")
+        self.assertContains(r, "Zur Startseite", status_code=403)
+        self.assertContains(r, "Meine WG", status_code=403)  # Navigation aus base.html ist da
+
+    def test_404_mit_layout(self):
+        r = self.client.get("/gibt-es-nicht/")
+        self.assertEqual(r.status_code, 404)
+        self.assertTemplateUsed(r, "404.html")
+        self.assertContains(r, "Zur Startseite", status_code=404)
+
+
 class UmbenennenTests(TestCase):
     """US-F1-07: Admin ändert den Namen der WG."""
 
