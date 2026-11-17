@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,16 +22,38 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-# Aus der Umgebung lesbar, damit ein echter Schlüssel nicht im Repository stehen muss.
-# Der Fallback ist nur für die lokale Entwicklung gedacht.
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", 'django-insecure-g1a_$qnx5#kiug2o)but-&xtkg1_og1#j4@r8_^*h($6dmw9%v')
-
 # SECURITY WARNING: don't run with debug turned on in production!
 # Standard "1" (an) für lokale Entwicklung; mit DJANGO_DEBUG=0 abschalten.
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 
-ALLOWED_HOSTS = []
+# SECURITY WARNING: keep the secret key used in production secret!
+# Aus der Umgebung lesbar, damit ein echter Schlüssel nicht im Repository stehen muss.
+# Der Fallback gilt nur mit DEBUG: Sonst liefe ein Server unbemerkt mit dem öffentlich bekannten Schlüssel.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Mit DJANGO_DEBUG=0 muss DJANGO_SECRET_KEY gesetzt sein.")
+    SECRET_KEY = 'django-insecure-g1a_$qnx5#kiug2o)but-&xtkg1_og1#j4@r8_^*h($6dmw9%v'
+
+# Kommagetrennt, z.B. "aemtli.example.ch". Leer reicht lokal, weil Django mit DEBUG localhost erlaubt.
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+
+# Ohne DEBUG gehen wir von einem echten Server mit HTTPS aus: Login-Cookies nie unverschlüsselt senden.
+# DJANGO_HTTPS=0 schaltet das ab, um lokal ohne Zertifikat mit DEBUG=0 zu testen.
+if not DEBUG and os.environ.get("DJANGO_HTTPS", "1") == "1":
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # HSTS zuerst kurz halten: Ein falsch eingerichtetes HTTPS würde die Seite sonst lange unerreichbar
+    # machen, weil Browser sich die Einstellung merken. Erhöhen, sobald HTTPS stabil läuft.
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+
+# Bewusst stummgeschaltete Meldungen von "check --deploy":
+SILENCED_SYSTEM_CHECKS = [
+    "security.W005",   # HSTS für Subdomains: Wir kennen die Subdomains des Hosts nicht und wollen sie nicht mitsperren
+    "security.W021",   # HSTS-Preload: Lässt sich kaum rückgängig machen, für ein Studienprojekt unnötig
+    "mail.E001",       # Konsolen-Mailer: Die App verschickt keine E-Mails
+]
 
 
 # Application definition
@@ -62,8 +86,7 @@ ROOT_URLCONF = 'aemtli_plan.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates']
-        ,
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
