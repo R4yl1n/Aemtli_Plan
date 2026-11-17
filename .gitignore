@@ -6,3 +6,4 @@ db.sqlite3
 .claude
 docs/
 *.swp
+.DS_Store
