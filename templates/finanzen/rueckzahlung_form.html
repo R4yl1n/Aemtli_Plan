@@ -1,0 +1,16 @@
+{# Zahlung an einen Mitbewohner erfassen (finanzen.views.rueckzahlung_neu, US-F3-03). #}
+{% extends "base.html" %}
+{% block title %}Zahlung erfassen – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Zahlung erfassen</h1>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <p class="small text-body-secondary">Zum Beispiel, wenn du jemandem per Twint oder bar Geld gegeben hast.</p>
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <button class="btn btn-primary" type="submit">Speichern</button>
+    </form>
+  </div>
+</div>
+<a class="btn btn-outline-secondary mt-4" href="{% url 'finanzen_uebersicht' %}">Zurück</a>
+{% endblock %}

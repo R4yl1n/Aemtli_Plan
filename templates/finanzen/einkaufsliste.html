@@ -1,0 +1,57 @@
+{# Gemeinsame Einkaufsliste (finanzen.views.einkaufsliste, Feature F4). #}
+{% extends "base.html" %}
+{% block title %}Einkaufsliste – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">🛒 Einkaufsliste</h1>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <button class="btn btn-primary" type="submit">Hinzufügen</button>
+    </form>
+  </div>
+</div>
+
+{# Rote Kacheln = noch kaufen, grüne = gekauft. Antippen schaltet um, so geht es im Laden mit einer Hand. #}
+<h2 class="h5">Noch kaufen</h2>
+{% if offen %}
+<div class="kacheln mb-4">
+  {% for a in offen %}
+  <div class="kachel">
+    <form method="post" action="{% url 'artikel_abhaken' a.pk %}">{% csrf_token %}
+      <button class="kachel-knopf" type="submit">
+        {{ a.bezeichnung }}
+        {% if a.menge %}<small>{{ a.menge }}</small>{% endif %}
+        <small>○ antippen = gekauft</small>
+      </button>
+    </form>
+    {# Eigenes Formular oben rechts: Löschen darf nicht im Abhak-Knopf stecken, sonst löst ein Tipp beides aus #}
+    <form method="post" action="{% url 'artikel_loeschen' a.pk %}" class="weg">{% csrf_token %}
+      <button type="submit" aria-label="{{ a.bezeichnung }} löschen" title="Löschen">×</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card shadow-sm mb-4"><div class="card-body">Alles da. 👍</div></div>
+{% endif %}
+
+{% if gekauft %}
+<h2 class="h5">Gekauft</h2>
+<div class="kacheln mb-3">
+  {% for a in gekauft %}
+  <div class="kachel erledigt">
+    <form method="post" action="{% url 'artikel_abhaken' a.pk %}">{% csrf_token %}
+      <button class="kachel-knopf" type="submit">
+        ✓ {{ a.bezeichnung }}
+        <small>von {{ a.gekauft_von.name }}</small>
+        <small>antippen = rückgängig</small>
+      </button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+<a class="btn btn-primary" href="{% url 'umwandeln' %}">💰 Einkauf als Ausgabe erfassen</a>
+{% endif %}
+{% endblock %}

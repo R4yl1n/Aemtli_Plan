@@ -1,38 +1,46 @@
-{# Ämtliplan der laufenden Woche (aemtli.views.plan). Die eigenen Ämtli stehen zuoberst, #}
-{# damit Marco sie auf dem Handy ohne Scrollen sieht und mit einem Klick abhaken kann. #}
+{# Ämtliplan der laufenden Woche (aemtli.views.plan). Die eigenen Ämtli stehen als Kacheln zuoberst, #}
+{# damit Marco sie auf dem Handy ohne Scrollen sieht und mit einem Tipp abhaken kann. #}
 {% extends "base.html" %}
 {% block title %}Ämtliplan – Ämtli{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-baseline column-gap-3 mb-4">
-  <h1 class="h3 mb-0">Ämtliplan</h1>
+  <h1 class="h3 mb-0">🧹 Ämtliplan</h1>
   <span class="text-body-secondary">Woche vom {{ montag|date:"d.m." }} bis {{ sonntag|date:"d.m.Y" }}</span>
 </div>
 
 <h2 class="h5">Meine Ämtli</h2>
+{% if meine %}
+<div class="kacheln mb-4">
+  {% for z in meine %}
+  <div class="kachel{% if z.erledigt %} erledigt{% endif %}">
+    {# Ganze Kachel ist der Knopf: auf dem Handy mit einem Daumentipp abhaken. #}
+    {# Der Zielzustand steht im Formular, damit ein Doppelklick nicht wieder zurückschaltet. #}
+    <form method="post" action="{% url 'aemtli_status' z.pk %}">{% csrf_token %}
+      <input type="hidden" name="erledigt" value="{% if z.erledigt %}0{% else %}1{% endif %}">
+      <button class="kachel-knopf" type="submit"{% if z.aemtli.beschreibung %} title="{{ z.aemtli.beschreibung }}"{% endif %}>
+        <span class="icon" aria-hidden="true">{% if z.erledigt %}✓{% else %}🧽{% endif %}</span>
+        {{ z.aemtli.bezeichnung }}
+        {# Status auch als Text, nicht nur als Farbe (Rot-Grün-Schwäche, US-F2-02/4) #}
+        {% if z.erledigt %}<small>✓ erledigt {{ z.erledigt_am|date:"D H:i" }}<br>antippen = rückgängig</small>
+        {% else %}<small>○ offen<br>antippen = erledigt</small>{% endif %}
+      </button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card shadow-sm mb-4"><div class="card-body">Du hast diese Woche frei. 🎉</div></div>
+{% endif %}
+
+<h2 class="h5">Nächste Woche für dich</h2>
 <div class="card shadow-sm mb-4">
-  {% if meine %}
-  <ul class="list-group list-group-flush">
-    {% for z in meine %}
-    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
-      <span class="fw-semibold fs-5">{{ z.aemtli.bezeichnung }}</span>
-      {% include "aemtli/_status.html" %}
-      {# Der Zielzustand steht im Formular, damit ein Doppelklick nicht wieder zurückschaltet #}
-      <form class="ms-auto" method="post" action="{% url 'aemtli_status' z.pk %}">{% csrf_token %}
-        {% if z.erledigt %}
-        <input type="hidden" name="erledigt" value="0">
-        <button class="btn btn-outline-secondary" type="submit">Rückgängig</button>
-        {% else %}
-        <input type="hidden" name="erledigt" value="1">
-        <button class="btn btn-success" type="submit">✓ Erledigt</button>
-        {% endif %}
-      </form>
-      {% if z.aemtli.beschreibung %}<div class="w-100 small text-body-secondary">{{ z.aemtli.beschreibung }}</div>{% endif %}
-    </li>
+  <div class="card-body d-flex flex-wrap gap-2">
+    {% for a in meine_naechste %}
+    <span class="badge text-bg-light border fs-6 fw-normal">{{ a.bezeichnung }}</span>
+    {% empty %}
+    <span class="text-body-secondary">Nichts, geniess die Pause.</span>
     {% endfor %}
-  </ul>
-  {% else %}
-  <div class="card-body">Du hast diese Woche frei.</div>
-  {% endif %}
+  </div>
 </div>
 
 <h2 class="h5">Alle Ämtli dieser Woche</h2>

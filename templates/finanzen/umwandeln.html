@@ -1,0 +1,19 @@
+{# Abgehakte Artikel in eine gemeinsame Ausgabe umwandeln (finanzen.views.umwandeln, US-F4-03). #}
+{% extends "base.html" %}
+{% block title %}Einkauf abrechnen – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Einkauf abrechnen</h1>
+<div class="card shadow-sm">
+  <div class="card-body">
+    {% if form.fields.artikel.queryset %}
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <button class="btn btn-primary" type="submit">Als Ausgabe erfassen</button>
+    </form>
+    {% else %}
+    Es gibt keine abgehakten Artikel.
+    {% endif %}
+  </div>
+</div>
+<a class="btn btn-outline-secondary mt-4" href="{% url 'einkaufsliste' %}">Zurück zur Einkaufsliste</a>
+{% endblock %}

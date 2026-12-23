@@ -7,6 +7,7 @@ from unittest import mock                                 # Um die Vorabprüfung
 from django.contrib.auth import get_user_model            # Liefert das Benutzer-Modell von Django
 from django.db import IntegrityError, transaction         # Für den direkten Test des DB-Constraints
 from django.test import TestCase                          # Basisklasse für Tests; self.client simuliert einen Browser
+from django.utils import timezone                         # Für das Datum der Test-Ausgaben
 from django.urls import reverse                           # Wandelt einen URL-Namen (z.B. "wg_detail") in die Adresse um
 
 from .models import Mitgliedschaft, WG                    # Unsere Modelle, um Ergebnisse in der DB zu prüfen
@@ -321,7 +322,7 @@ class FehlerseitenTests(TestCase):
         self.assertEqual(r.status_code, 403)
         self.assertTemplateUsed(r, "403.html")
         self.assertContains(r, "Zur Startseite", status_code=403)
-        self.assertContains(r, "Meine WG", status_code=403)  # Navigation aus base.html ist da
+        self.assertContains(r, "Hauptnavigation", status_code=403)  # Tab-Leiste aus base.html ist da
 
     def test_404_mit_layout(self):
         r = self.client.get("/gibt-es-nicht/")
@@ -472,6 +473,23 @@ class LoeschenTests(TestCase):
         self.assertFalse(WG.objects.exists())             # WG ist weg
         self.assertFalse(Mitgliedschaft.objects.exists()) # Alle Mitgliedschaften sind weg
         self.assertTrue(User.objects.filter(username="marco").exists())  # Marcos Konto existiert noch
+
+    def test_loeschen_mit_finanzdaten(self):
+        """Ausgaben, Zahlungen und Einkaufsliste dürfen das Löschen nicht blockieren (PROTECT auf Mitgliedschaft)."""
+        from finanzen.models import Artikel, Ausgabe, Rueckzahlung
+        from finanzen.saldo import ausgabe_speichern
+        from decimal import Decimal
+        lena, marco = Mitgliedschaft.objects.get(user=self.lena), Mitgliedschaft.objects.get(user=self.marco)
+        ausgabe = ausgabe_speichern(Ausgabe(beschreibung="Znacht", betrag=Decimal("30.00"), datum=timezone.localdate(),
+                                            bezahlt_von=lena, erfasst_von=lena), [lena, marco])
+        Rueckzahlung.objects.create(von=marco, an=lena, betrag="15.00", datum=timezone.localdate())
+        Artikel.objects.create(wg=self.wg, bezeichnung="Milch", gekauft_am=timezone.now(), gekauft_von=marco, ausgabe=ausgabe)
+        self.client.force_login(self.lena)
+        self.client.post(reverse("wg_loeschen"))
+        self.assertFalse(WG.objects.exists())
+        self.assertFalse(Ausgabe.objects.exists())
+        self.assertFalse(Rueckzahlung.objects.exists())
+        self.assertFalse(Artikel.objects.exists())
 
     def test_loeschen_braucht_bestaetigung(self):
         """Das blosse Aufrufen der Seite (ohne Bestätigen) löscht nichts."""

@@ -14,7 +14,7 @@ from wg.permissions import nur_wg_admin, nur_wg_mitglied
 
 from .forms import AemtliForm, UmteilenForm
 from .models import Aemtli, AemtliZuteilung
-from .rotation import neues_aemtli_einplanen, woche_planen
+from .rotation import neues_aemtli_einplanen, vorschau, woche_planen
 from .woche import montag, sonntag
 
 VERLAUF_WOCHEN = 4                                        # US-F2-05/1
@@ -42,6 +42,8 @@ def plan(request):
         "sonntag": sonntag(m),
         "zuteilungen": zuteilungen,
         "meine": [z for z in zuteilungen if z.user_id == request.user.pk and not z.entfallen],
+        # Damit man z.B. Ferien planen oder tauschen kann, bevor die Woche beginnt
+        "meine_naechste": [a for a, user in vorschau(request.wg, m + timedelta(weeks=1)) if user.pk == request.user.pk],
         "ist_admin": ist_admin,
         # Auswahl fürs Umteilen, nur für Admins nötig
         "personen": UmteilenForm(wg=request.wg).fields["person"].queryset.order_by("username") if ist_admin else [],
@@ -114,7 +116,9 @@ def bearbeiten(request, pk):
     aemtli = get_object_or_404(Aemtli.objects.aktive(), pk=pk, wg=request.wg)
     form = AemtliForm(request.POST or None, instance=aemtli, wg=request.wg)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        with transaction.atomic():
+            form.save()
+            neues_aemtli_einplanen(aemtli)                # Neues Intervall kann das Ämtli schon diese Woche fällig machen
         messages.success(request, "Ämtli gespeichert.")
         return redirect("aemtli_verwalten")
     return render(request, "aemtli/bearbeiten.html", {"form": form, "aemtli": aemtli})

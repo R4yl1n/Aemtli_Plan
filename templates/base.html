@@ -1,56 +1,59 @@
 {# Grundlayout für alle Seiten. Andere Templates "erben" davon mit {% extends "base.html" %} #}
-{# und füllen nur die Blöcke "title" und "content". Gestaltung mit Bootstrap 5 (lokal unter static/vendor/). #}
-{% load static %}                                                           {# Ermöglicht {% static '...' %} für CSS/JS-Dateien #}
+{# und füllen nur die Blöcke "title" und "content". Bootstrap 5 (lokal unter static/vendor/) liefert Raster und #}
+{# Formulare, das Aussehen (rote Kopfzeile, Kacheln, Tab-Leiste unten) kommt aus static/css/app.css. #}
+{% load static %}
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">                                                    {# Umlaute korrekt darstellen #}
-  <meta name="viewport" content="width=device-width, initial-scale=1">    {# Auf dem Handy richtig skalieren #}
-  <title>{% block title %}Ämtli{% endblock %}</title>                      {# Seitentitel, kann pro Seite überschrieben werden #}
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">  {# Bootstrap-Grundstil #}
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">                {# Eigene Anpassungen, nach Bootstrap geladen damit sie gewinnen #}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ämtli{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">  {# Nach Bootstrap geladen, damit die eigenen Farben gewinnen #}
 </head>
-<body>
-  <nav class="navbar navbar-expand-sm navbar-dark bg-primary mb-4">       {# Navigationsleiste; auf dem Handy zusammengeklappt #}
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="/">Ämtli</a>                    {# Logo/Link zur Startseite #}
-      {# Button mit drei Strichen, nur auf schmalen Bildschirmen sichtbar; klappt das Menü auf/zu #}
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#hauptmenue" aria-controls="hauptmenue" aria-expanded="false" aria-label="Menü öffnen">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="hauptmenue">                 {# Inhalt, der auf dem Handy eingeklappt wird #}
-        {% if user.is_authenticated %}                                      {# Eingeloggt: #}
-          <ul class="navbar-nav me-auto">                                   {# me-auto = Links nach links, Rest nach rechts schieben #}
-            <li class="nav-item"><a class="nav-link" href="{% url 'aemtli_plan' %}">Ämtliplan</a></li>
-            <li class="nav-item"><a class="nav-link" href="{% url 'aemtli_verlauf' %}">Verlauf</a></li>
-            <li class="nav-item"><a class="nav-link" href="{% url 'wg_detail' %}">Meine WG</a></li>  {# Link zur eigenen WG #}
-          </ul>
-          {# Logout muss per POST erfolgen; csrf_token schützt vor fremden Formularen #}
-          <form class="d-flex align-items-center gap-2" method="post" action="{% url 'logout' %}">{% csrf_token %}
-            <span class="navbar-text">{{ user.username }}</span>             {# Angemeldeter Benutzername #}
-            <button class="btn btn-sm btn-outline-light" type="submit">Logout</button>
-          </form>
-        {% else %}                                                          {# Nicht eingeloggt: #}
-          <ul class="navbar-nav ms-auto">                                   {# ms-auto = Links ganz nach rechts #}
-            <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
-            <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Registrieren</a></li>
-          </ul>
-        {% endif %}
-      </div>
+<body{% if request.wg %} class="mit-tabs"{% endif %}>
+  <header class="kopf">
+    <div class="container d-flex align-items-center gap-2" style="max-width: 48rem;">
+      <a class="kopf-logo" href="/">Ämtli</a>
+      {% if request.wg %}<span class="kopf-wg text-truncate">· {{ request.wg.name }}</span>{% endif %}
+      {% if user.is_authenticated %}
+        {# Logout muss per POST erfolgen; csrf_token schützt vor fremden Formularen #}
+        <form class="ms-auto d-flex align-items-center gap-2" method="post" action="{% url 'logout' %}">{% csrf_token %}
+          <span class="d-none d-sm-inline">{{ user.username }}</span>  {# Auf dem Handy ausgeblendet, der Platz reicht sonst nicht #}
+          <button class="btn btn-sm btn-kopf" type="submit">Logout</button>
+        </form>
+      {% else %}
+        <nav class="ms-auto d-flex gap-3">
+          <a href="{% url 'login' %}">Login</a>
+          <a href="{% url 'register' %}">Registrieren</a>
+        </nav>
+      {% endif %}
     </div>
-  </nav>
+  </header>
 
-  <main class="container" style="max-width: 48rem;">                       {# Schmale, zentrierte Inhaltsspalte (gut lesbar, auch am Laptop) #}
-    {# Meldungen aus messages.success(...) / messages.error(...) als Bootstrap-Alerts; m.tags = "success" bzw. "danger" (siehe MESSAGE_TAGS in settings.py) #}
+  <main class="container py-3" style="max-width: 48rem;">  {# Schmale Spalte: auf dem Laptop gut lesbar, auf dem Handy volle Breite #}
+    {# Meldungen aus messages.success(...) / messages.error(...); m.tags = "success" bzw. "danger" (siehe MESSAGE_TAGS) #}
     {% for m in messages %}
       <div class="alert alert-{{ m.tags }} alert-dismissible fade show" role="alert">
         {{ m }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Schliessen"></button>  {# Meldung wegklicken #}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Schliessen"></button>
       </div>
     {% endfor %}
-    {% block content %}{% endblock %}                                       {# Hier kommt der Inhalt der jeweiligen Seite hin #}
+    {% block content %}{% endblock %}
   </main>
 
-  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>  {# Bootstrap-JavaScript: Menü aufklappen, Meldungen schliessen #}
+  {% if request.wg %}
+  {# Tab-Leiste wie in einer Handy-App: unten erreicht man sie mit dem Daumen. Nur mit WG, sonst führen alle Tabs ins Leere. #}
+  {% with url=request.resolver_match.url_name %}
+  <nav class="tabs" aria-label="Hauptnavigation">
+    <a href="{% url 'aemtli_plan' %}" {% if 'aemtli' in url %}class="aktiv" aria-current="page"{% endif %}><span aria-hidden="true">🧹</span>Ämtli</a>
+    <a href="{% url 'einkaufsliste' %}" {% if url == 'einkaufsliste' or url == 'umwandeln' %}class="aktiv" aria-current="page"{% endif %}><span aria-hidden="true">🛒</span>Einkauf</a>
+    <a href="{% url 'finanzen_uebersicht' %}" {% if 'ausgabe' in url or 'saldo' in url or 'finanzen' in url or 'rueckzahlung' in url %}class="aktiv" aria-current="page"{% endif %}><span aria-hidden="true">💰</span>Finanzen</a>
+    <a href="{% url 'wg_detail' %}" {% if url|slice:":3" == 'wg_' or url == 'code_erneuern' or url == 'mitglied_entfernen' %}class="aktiv" aria-current="page"{% endif %}><span aria-hidden="true">🏠</span>WG</a>
+  </nav>
+  {% endwith %}
+  {% endif %}
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>  {# Meldungen schliessen #}
 </body>
 </html>

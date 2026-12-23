@@ -1,0 +1,71 @@
+{# Finanzen (finanzen.views.uebersicht): Saldo pro Mitbewohner (US-F3-02), Ausgaben und Zahlungen. #}
+{% extends "base.html" %}
+{% load geld %}
+{% block title %}Finanzen – Ämtli{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <h1 class="h3 mb-0 me-auto">💰 Finanzen</h1>
+  <a class="btn btn-primary" href="{% url 'ausgabe_neu' %}">+ Ausgabe</a>
+  <a class="btn btn-outline-primary" href="{% url 'rueckzahlung_neu' %}">Zahlung erfassen</a>
+</div>
+
+<h2 class="h5">Wer schuldet wem</h2>
+<div class="card shadow-sm mb-4">
+  <ul class="list-group list-group-flush">
+    {% for s in saldi %}
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <a href="{% url 'saldo_detail' s.person.pk %}">{{ s.person.name }}</a>   {# Klick zeigt, woraus sich der Betrag zusammensetzt #}
+      {% if not s.person.ist_aktiv %}<span class="badge text-bg-secondary">ausgetreten</span>{% endif %}
+      {% if s.betrag > 0 %}
+        <span class="text-body-secondary">schuldet dir</span><span class="ms-auto fw-semibold text-success">{{ s.betrag_abs|chf }}</span>
+      {% elif s.betrag < 0 %}
+        <span class="text-body-secondary">du schuldest</span><span class="ms-auto fw-semibold text-danger">{{ s.betrag_abs|chf }}</span>
+      {% else %}
+        <span class="text-body-secondary">quitt</span><span class="ms-auto">CHF 0.00</span>
+      {% endif %}
+    </li>
+    {% empty %}
+    <li class="list-group-item">Noch keine Mitbewohner in der WG.</li>
+    {% endfor %}
+    <li class="list-group-item d-flex fw-bold">
+      Total<span class="ms-auto {% if gesamt > 0 %}text-success{% elif gesamt < 0 %}text-danger{% endif %}">{{ gesamt|chf }}</span>
+    </li>
+  </ul>
+</div>
+
+<h2 class="h5">Ausgaben</h2>
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+  <table class="table mb-0 align-middle">
+    <thead><tr><th>Wofür</th><th class="text-end">Betrag</th><th class="text-end">Dein Anteil</th><th></th></tr></thead>
+    <tbody>
+    {% for a in ausgaben %}
+    <tr>
+      <td>{{ a.beschreibung }}<div class="small text-body-secondary">{{ a.datum|date:"d.m.Y" }} · bezahlt von {{ a.bezahlt_von.name }}</div></td>
+      <td class="text-end text-nowrap">{{ a.betrag|chf }}</td>
+      <td class="text-end text-nowrap">{{ a.mein_anteil|chf }}</td>
+      <td class="text-end">{% if a.erfasst_von == ich %}<a class="btn btn-sm btn-outline-primary" href="{% url 'ausgabe_bearbeiten' a.pk %}">Bearbeiten</a>{% endif %}</td>  {# Nur wer erfasst hat, darf ändern #}
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">Noch keine Ausgaben erfasst.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if rueckzahlungen %}
+<h2 class="h5">Zahlungen</h2>
+<div class="card shadow-sm">
+  <ul class="list-group list-group-flush">
+    {% for r in rueckzahlungen %}
+    <li class="list-group-item d-flex gap-2">
+      <span class="text-body-secondary">{{ r.datum|date:"d.m.Y" }}</span>
+      <span>{% if r.von == ich %}Du an {{ r.an.name }}{% else %}{{ r.von.name }} an dich{% endif %}</span>
+      <span class="ms-auto">{{ r.betrag|chf }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

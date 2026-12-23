@@ -68,7 +68,7 @@ INSTALLED_APPS = [
     'accounts',    # Eigene App: Registrierung, Login, Logout
     'wg',          # Eigene App: WG, Mitgliedschaften, Einladungscode (F1)
     'aemtli',      # Eigene App: Ämtliplan mit Rotation (F2)
-    'finanzen',    # Eigene App: Ausgaben und Saldo (F3)
+    'finanzen',    # Eigene App: Ausgaben, Saldo (F3) und Einkaufsliste (F4)
 ]
 
 MIDDLEWARE = [

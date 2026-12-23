@@ -12,7 +12,7 @@ from django.utils import timezone
 from wg.models import Mitgliedschaft, WG
 
 from .models import Aemtli, AemtliZuteilung
-from .rotation import woche_planen
+from .rotation import ist_faellig, vorschau, woche_planen
 from .woche import montag, wochennummer
 
 User = get_user_model()
@@ -552,3 +552,92 @@ class UmteilenTests(F2Basis):
         self.assertContains(self.client.get(reverse("aemtli_plan")), "Umteilen")
         self.client.force_login(self.marco)
         self.assertNotContains(self.client.get(reverse("aemtli_plan")), "Umteilen")
+
+
+class IntervallTests(F2Basis):
+    """Ämtli, die nur alle x Wochen fällig sind (z.B. Fenster putzen)."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.lena)
+
+    def test_intervall_erfassen(self):
+        self.client.post(reverse("aemtli_verwalten"), {"bezeichnung": "Fenster", "intervall_wochen": 4})
+        self.assertEqual(Aemtli.objects.get(bezeichnung="Fenster").intervall_wochen, 4)
+        self.assertContains(self.client.get(reverse("aemtli_verwalten")), "alle 4 Wochen")
+
+    def test_ohne_intervall_jede_woche(self):
+        self.client.post(reverse("aemtli_verwalten"), {"bezeichnung": "Bad"})
+        self.assertEqual(Aemtli.objects.get(bezeichnung="Bad").intervall_wochen, 1)
+
+    def test_intervall_null_abgelehnt(self):
+        r = self.client.post(reverse("aemtli_verwalten"), {"bezeichnung": "Fenster", "intervall_wochen": 0})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Aemtli.objects.exists())
+
+    def test_nur_in_faelligen_wochen_geplant(self):
+        """Erstellt diese Woche mit Intervall 4: fällig in Woche 0, 4, 8, sonst nicht."""
+        a = Aemtli.objects.create(wg=self.wg, bezeichnung="Fenster", intervall_wochen=4)
+        for k in range(9):
+            woche = DIESE_WOCHE + timedelta(weeks=k)
+            woche_planen(self.wg, woche)
+            self.assertEqual("Fenster" in self.plan(woche), k % 4 == 0, f"Woche +{k}")
+        self.assertFalse(ist_faellig(a, LETZTE_WOCHE))  # Vor der Erstellung nie
+
+    def test_intervall_rotiert_trotzdem(self):
+        """Intervall 3 in einer 3er-WG: Ohne Zählen der Vorkommen wäre es immer dieselbe Person."""
+        Aemtli.objects.create(wg=self.wg, bezeichnung="Fenster", intervall_wochen=3)
+        personen = []
+        for k in (0, 3, 6):
+            woche = DIESE_WOCHE + timedelta(weeks=k)
+            woche_planen(self.wg, woche)
+            personen.append(self.plan(woche)["Fenster"])
+        self.assertEqual(sorted(personen), ["lena", "marco", "sara"])
+
+    def test_intervall_eins_rotiert_wie_bisher(self):
+        """Bestehende Ämtli (Intervall 1) dürfen durch die Intervall-Logik nicht anders verteilt werden."""
+        self.aemtli("Bad", "Küche")
+        woche_planen(self.wg)
+        reihe = ["lena", "marco", "sara"]
+        erwartet = {n: reihe[(i + wochennummer(DIESE_WOCHE)) % 3] for i, n in enumerate(["Bad", "Küche"])}
+        self.assertEqual(self.plan(DIESE_WOCHE), erwartet)
+
+    def test_intervall_aendern_plant_sofort_ein(self):
+        """Wird ein Ämtli durchs Bearbeiten diese Woche fällig, erscheint es gleich im Plan."""
+        a = Aemtli.objects.create(wg=self.wg, bezeichnung="Fenster", intervall_wochen=4)
+        Aemtli.objects.filter(pk=a.pk).update(erstellt_am=timezone.now() - timedelta(weeks=1))
+        woche_planen(self.wg)
+        self.assertNotIn("Fenster", self.plan(DIESE_WOCHE))
+        self.client.post(reverse("aemtli_bearbeiten", args=[a.pk]), {"bezeichnung": "Fenster", "intervall_wochen": 1})
+        self.assertIn("Fenster", self.plan(DIESE_WOCHE))
+
+
+class VorschauTests(F2Basis):
+    """Im Plan steht, was man nächste Woche hat."""
+
+    def test_naechste_woche_im_plan(self):
+        self.aemtli("Bad", "Küche", "Abfall")
+        self.client.force_login(self.marco)
+        r = self.client.get(reverse("aemtli_plan"))
+        woche_planen(self.wg, NAECHSTE_WOCHE)             # Erst danach speichern, um die Vorschau zu prüfen
+        marcos = [a for a, p in self.plan(NAECHSTE_WOCHE).items() if p == "marco"]
+        self.assertEqual([a.bezeichnung for a in r.context["meine_naechste"]], marcos)
+
+    def test_vorschau_speichert_nichts(self):
+        self.aemtli("Bad")
+        vorschau(self.wg, NAECHSTE_WOCHE)
+        self.assertFalse(AemtliZuteilung.objects.filter(woche_start=NAECHSTE_WOCHE).exists())
+
+    def test_vorschau_ohne_faellige_aemtli(self):
+        Aemtli.objects.create(wg=self.wg, bezeichnung="Fenster", intervall_wochen=4)
+        self.assertEqual(vorschau(self.wg, NAECHSTE_WOCHE), [])
+        self.client.force_login(self.marco)
+        self.assertContains(self.client.get(reverse("aemtli_plan")), "geniess die Pause")
+
+    def test_geplante_woche_gilt(self):
+        """Ist die nächste Woche schon gespeichert (z.B. umgeteilt), zeigt die Vorschau genau das."""
+        self.aemtli("Bad")
+        woche_planen(self.wg, NAECHSTE_WOCHE)
+        AemtliZuteilung.objects.filter(woche_start=NAECHSTE_WOCHE).update(user=self.sara)
+        self.assertEqual([(a.bezeichnung, u) for a, u in vorschau(self.wg, NAECHSTE_WOCHE)], [("Bad", self.sara)])
+

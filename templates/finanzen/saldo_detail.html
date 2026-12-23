@@ -1,0 +1,26 @@
+{# Woraus setzt sich der Saldo mit einer Person zusammen? (finanzen.views.saldo_detail) #}
+{% extends "base.html" %}
+{% load geld %}
+{% block title %}Saldo mit {{ person.name }} – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Du &amp; {{ person.name }}</h1>
+<div class="alert {% if saldo > 0 %}alert-success{% elif saldo < 0 %}alert-danger{% else %}alert-secondary{% endif %}">
+  {% if saldo > 0 %}{{ person.name }} schuldet dir <strong>{{ saldo_abs|chf }}</strong>.
+  {% elif saldo < 0 %}Du schuldest {{ person.name }} <strong>{{ saldo_abs|chf }}</strong>.
+  {% else %}Ihr seid quitt.{% endif %}
+</div>
+<div class="card shadow-sm">
+  <ul class="list-group list-group-flush">
+    {% for p in posten %}
+    <li class="list-group-item d-flex gap-3">
+      <span class="text-body-secondary text-nowrap">{{ p.datum|date:"d.m.Y" }}</span>
+      <span>{{ p.text }}<div class="small text-body-secondary">{{ p.info }}</div></span>
+      <span class="ms-auto text-nowrap {% if p.betrag > 0 %}text-success{% else %}text-danger{% endif %}">{{ p.betrag|chf }}</span>
+    </li>
+    {% empty %}
+    <li class="list-group-item">Noch keine gemeinsamen Ausgaben.</li>
+    {% endfor %}
+  </ul>
+</div>
+<a class="btn btn-outline-secondary mt-4" href="{% url 'finanzen_uebersicht' %}">Zurück</a>
+{% endblock %}

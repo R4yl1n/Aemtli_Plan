@@ -79,6 +79,16 @@ class Mitgliedschaft(models.Model):
     def ist_admin(self):
         return self.rolle == self.ADMIN
 
+    @property
+    def ist_aktiv(self):
+        """Ausgetretene bleiben z.B. im Saldo sichtbar, solange noch Geld offen ist, und werden dort markiert."""
+        return self.ausgetreten_am is None
+
+    @property
+    def name(self):
+        """Anzeigename in Formularen und Saldo: Vorname, falls gesetzt, sonst Benutzername."""
+        return self.user.first_name or self.user.username
+
     def austreten(self):
         """Beendet die Mitgliedschaft, ohne die Zeile zu löschen (Historie bleibt erhalten).
         Offene Ämtli der laufenden Woche entfallen, statt neu verteilt zu werden (E-06)."""

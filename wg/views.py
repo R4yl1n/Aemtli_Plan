@@ -184,7 +184,11 @@ def wg_loeschen(request):
         })
     name = request.wg.name                                # Merken, bevor das Objekt gelöscht ist
     # Bewusst hartes Löschen: einzige Stelle, an der Historie verschwindet. Benutzerkonten bleiben bestehen.
-    request.wg.delete()
+    # Import erst hier, weil finanzen.models selbst wg.models importiert (sonst Zirkelimport beim Start).
+    from finanzen.saldo import finanzen_der_wg_loeschen
+    with transaction.atomic():                            # Nie eine WG ohne Mitglieder, aber mit halben Finanzdaten zurücklassen
+        finanzen_der_wg_loeschen(request.wg)
+        request.wg.delete()
     messages.success(request, f"Die WG «{name}» wurde gelöscht.")
     return redirect("wg_start")
 

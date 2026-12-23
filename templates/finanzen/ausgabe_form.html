@@ -1,0 +1,24 @@
+{# Ausgabe erfassen oder bearbeiten (finanzen.views.ausgabe_neu / ausgabe_bearbeiten, US-F3-01). #}
+{% extends "base.html" %}
+{% block title %}{{ titel }} – Ämtli{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ titel }}</h1>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <p class="small text-body-secondary">Der Betrag wird gleichmässig und auf den Rappen genau aufgeteilt.</p>
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <button class="btn btn-primary" type="submit">Speichern</button>
+    </form>
+  </div>
+</div>
+<div class="d-flex gap-2 mt-4">
+  <a class="btn btn-outline-secondary" href="{% url 'finanzen_uebersicht' %}">Zurück</a>
+  {% if ausgabe %}
+  {# Eigenes Formular, weil Löschen per POST laufen muss; confirm statt eigener Seite, da die Ausgabe neu erfasst werden kann #}
+  <form method="post" action="{% url 'ausgabe_loeschen' ausgabe.pk %}" class="ms-auto" onsubmit="return confirm('Ausgabe wirklich löschen?');">{% csrf_token %}
+    <button class="btn btn-outline-danger" type="submit">Ausgabe löschen</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

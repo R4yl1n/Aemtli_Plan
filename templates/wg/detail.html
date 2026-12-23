@@ -5,7 +5,7 @@
 {% block title %}{{ wg.name }} – Ämtli{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-  <h1 class="h3 mb-0">{{ wg.name }}</h1>
+  <h1 class="h3 mb-0">🏠 {{ wg.name }}</h1>
   {% if ist_admin %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'wg_umbenennen' %}">Umbenennen</a>{% endif %}  {# US-F1-07 #}
 </div>
 

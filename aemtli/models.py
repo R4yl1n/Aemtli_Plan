@@ -1,8 +1,9 @@
 # Datenmodelle der App "aemtli": die Ämtli einer WG und ihre wöchentliche Zuteilung (Feature F2).
 
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Q, UniqueConstraint
+from django.db.models import CheckConstraint, Q, UniqueConstraint
 from django.db.models.functions import Lower
 
 from wg.models import WG
@@ -19,6 +20,8 @@ class Aemtli(models.Model):
     wg = models.ForeignKey(WG, on_delete=models.CASCADE, related_name="aemtli")
     bezeichnung = models.CharField(max_length=100)
     beschreibung = models.TextField(blank=True, null=True)
+    # Fenster putzen braucht es nicht jede Woche. Gezählt wird ab der Erstellungswoche (siehe rotation.py).
+    intervall_wochen = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1)])
     erstellt_am = models.DateTimeField(auto_now_add=True)
     # Löschen setzt nur dieses Datum (US-F2-01/5): Im Verlauf soll sichtbar bleiben, wer es erledigt hat
     geloescht_am = models.DateTimeField(blank=True, null=True)
@@ -35,7 +38,15 @@ class Aemtli(models.Model):
                 condition=Q(geloescht_am__isnull=True),
                 name="unique_aktiver_aemtli_name_pro_wg",
             ),
+            # 0 hiesse "nie fällig" und würde beim Rechnen durch 0 teilen
+            CheckConstraint(condition=Q(intervall_wochen__gte=1), name="intervall_mindestens_1"),
         ]
+
+    @property
+    def intervall_text(self):
+        if self.intervall_wochen == 1:
+            return "jede Woche"
+        return f"alle {self.intervall_wochen} Wochen"
 
     def __str__(self):
         return self.bezeichnung

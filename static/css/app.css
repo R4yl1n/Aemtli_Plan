@@ -1,7 +1,132 @@
-/* Eigene Anpassungen zusätzlich zu Bootstrap. Wird in base.html nach bootstrap.min.css geladen. */
+/* Aussehen von Ämtli, aufbauend auf Bootstrap. Wird in base.html nach bootstrap.min.css geladen.
+   Idee: wie eine Einkaufslisten-App mit farbigen Kacheln, Rot = offen, Grün = erledigt.
+   Rot und Grün sind dunkler als im ursprünglichen Entwurf, weil weisse Schrift darauf sonst
+   den WCAG-Kontrast 4.5:1 verfehlt (vorher 3.7:1 bzw. 3.3:1, jetzt 4.9:1 bzw. 5.1:1).
+   Farbe ist nie die einzige Information: Kacheln und Badges tragen immer auch ✓ / ○ und Text,
+   weil Marco eine Rot-Grün-Schwäche hat (US-F2-02/4). */
 
-body { background-color: #f8f9fa; }                       /* Leicht grauer Hintergrund, damit sich die weissen Karten abheben */
+:root {
+  --rot: #c8423b;
+  --rot-dunkel: #b83a33;                                  /* Hover, damit man sieht, dass etwas klickbar ist */
+  --gruen: #2f7a70;
+  --hell: #f4f1ec;                                        /* Warmer Hintergrund, auf dem die weissen Karten abheben */
+  --sand: #e9e5df;                                        /* Leise Buttons und Badges */
+  --radius: 12px;
+
+  /* Bootstrap-Variablen umbiegen, damit Links, Fokusrahmen und Formulare automatisch passen */
+  --bs-body-bg: var(--hell);
+  --bs-body-color: #2b2b2b;
+  --bs-secondary-color: #6b6b6b;                          /* text-body-secondary, 4.7:1 auf dem Hintergrund */
+  --bs-link-color: var(--rot);
+  --bs-link-color-rgb: 200, 66, 59;
+  --bs-link-hover-color: var(--rot-dunkel);
+  --bs-link-hover-color-rgb: 184, 58, 51;
+  --bs-primary: var(--rot);
+  --bs-primary-rgb: 200, 66, 59;
+  --bs-success: var(--gruen);
+  --bs-success-rgb: 47, 122, 112;
+  --bs-border-radius: 8px;
+  --bs-focus-ring-color: rgba(200, 66, 59, .3);
+}
+
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+body.mit-tabs { padding-bottom: 80px; }                   /* Platz, damit die Tab-Leiste nichts verdeckt */
+
+/* ---------- Kopfzeile ---------- */
+.kopf { background: var(--rot); color: #fff; padding: 14px 0; }
+.kopf a { color: #fff; }
+.kopf-logo { font-weight: 800; font-size: 1.3rem; text-decoration: none; }
+.kopf-wg { opacity: .9; }
+.btn-kopf { --bs-btn-color: #fff; --bs-btn-border-color: rgba(255,255,255,.7); --bs-btn-hover-bg: rgba(255,255,255,.15); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #fff; }
+
+/* ---------- Tab-Leiste unten ---------- */
+nav.tabs {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030;
+  background: #fff; border-top: 1px solid #ddd;
+  display: flex; justify-content: space-around;
+  padding: 6px 0 calc(8px + env(safe-area-inset-bottom));  /* iPhone: nicht unter den Home-Balken rutschen */
+}
+nav.tabs a {
+  text-decoration: none; color: #6b6b6b;
+  display: flex; flex-direction: column; align-items: center;
+  font-size: .75rem; padding: 4px 10px; min-width: 64px;  /* Gross genug zum Antippen */
+}
+nav.tabs a span { font-size: 1.4rem; line-height: 1.2; }
+nav.tabs a.aktiv { color: var(--rot); font-weight: 700; }
+
+/* ---------- Überschriften ---------- */
+h1, .h3 { font-weight: 700; }
+/* Abschnittstitel (h2.h5) klein, grau und in Grossbuchstaben, damit die Kacheln im Vordergrund stehen */
+h2.h5 { font-size: .95rem; color: #6b6b6b; text-transform: uppercase; letter-spacing: .04em; margin-top: 1.5rem; }
+
+/* ---------- Karten ---------- */
+.card { --bs-card-border-width: 0; --bs-card-border-radius: var(--radius); --bs-card-inner-border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.06) !important; }
+.list-group { --bs-list-group-border-color: #eee; }
+
+/* ---------- Buttons ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--rot); --bs-btn-border-color: var(--rot);
+  --bs-btn-hover-bg: var(--rot-dunkel); --bs-btn-hover-border-color: var(--rot-dunkel);
+  --bs-btn-active-bg: var(--rot-dunkel); --bs-btn-active-border-color: var(--rot-dunkel);
+  --bs-btn-disabled-bg: var(--rot); --bs-btn-disabled-border-color: var(--rot);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--rot); --bs-btn-border-color: var(--rot);
+  --bs-btn-hover-bg: var(--rot); --bs-btn-hover-border-color: var(--rot);
+  --bs-btn-active-bg: var(--rot-dunkel); --bs-btn-active-border-color: var(--rot-dunkel);
+}
+.btn-success {
+  --bs-btn-bg: var(--gruen); --bs-btn-border-color: var(--gruen);
+  --bs-btn-hover-bg: #276860; --bs-btn-hover-border-color: #276860;
+  --bs-btn-active-bg: #276860; --bs-btn-active-border-color: #276860;
+}
+.btn-outline-success { --bs-btn-color: var(--gruen); --bs-btn-border-color: var(--gruen); --bs-btn-hover-bg: var(--gruen); --bs-btn-hover-border-color: var(--gruen); }
+/* "Leise" Nebenaktionen (Zurück, Rückgängig) als sandfarbene Fläche statt grauem Rahmen */
+.btn-outline-secondary {
+  --bs-btn-color: #2b2b2b; --bs-btn-bg: var(--sand); --bs-btn-border-color: var(--sand);
+  --bs-btn-hover-color: #2b2b2b; --bs-btn-hover-bg: #ddd8d0; --bs-btn-hover-border-color: #ddd8d0;
+  --bs-btn-active-color: #2b2b2b; --bs-btn-active-bg: #ddd8d0; --bs-btn-active-border-color: #ddd8d0;
+}
+.text-bg-success { background-color: var(--gruen) !important; }
+.text-bg-primary { background-color: var(--rot) !important; }
+.text-success { color: var(--gruen) !important; }
+.text-danger { color: var(--rot) !important; }
+.alert-success { border-left: 4px solid var(--gruen); }
+.alert-danger { border-left: 4px solid var(--rot); }
+
+/* ---------- Kacheln (eigene Ämtli, Einkaufsliste) ---------- */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.kachel { position: relative; }
+.kachel > form { margin: 0; height: 100%; }
+.kachel-knopf {
+  width: 100%; aspect-ratio: 1 / 1; border: 0;
+  border-radius: var(--radius);
+  background: var(--rot); color: #fff;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 8px; font-size: .95rem; font-weight: 600; line-height: 1.25;
+  hyphens: auto; overflow-wrap: break-word;               /* Lange Namen mit Trennstrich umbrechen (lang="de" in base.html) */
+}
+.kachel-knopf:hover { background: var(--rot-dunkel); }
+.kachel-knopf:focus-visible { outline: 3px solid #2b2b2b; outline-offset: 2px; }
+.kachel.erledigt .kachel-knopf { background: var(--gruen); }
+.kachel.erledigt .kachel-knopf:hover { background: #276860; }
+.kachel .icon { font-size: 1.6rem; margin-bottom: 4px; }
+.kachel small { font-weight: normal; font-size: .75rem; margin-top: 3px; }
+.kachel .weg { position: absolute; top: 4px; right: 4px; margin: 0; height: auto; }  /* Kleines × zum Löschen */
+.kachel .weg button {
+  background: rgba(0,0,0,.25); color: #fff; border: 0;
+  width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: .9rem; line-height: 26px;
+}
+
+/* ---------- Sonstiges ---------- */
 .form-text ul { margin-bottom: 0; padding-left: 1.2rem; } /* Djangos Passwort-Hinweise (Liste) kompakt darstellen */
-/* Einladungscode: dunkel auf hellgrau statt Bootstraps Pink, das nur knapp WCAG AA erreicht (13:1 statt 4.5:1).
+/* Einladungscode: dunkel auf Sand statt Bootstraps Pink, das nur knapp WCAG AA erreicht.
    Sperrschrift, damit sich die 8 Zeichen beim Abtippen gut auseinanderhalten lassen. */
-.einladungscode { color: var(--bs-body-color); background-color: var(--bs-secondary-bg); padding: .1em .4em; border-radius: .25rem; letter-spacing: .12em; }
+.einladungscode { color: var(--bs-body-color); background-color: var(--sand); padding: .1em .4em; border-radius: .25rem; letter-spacing: .12em; }
+/* Eingabefelder weiss statt im Hintergrund-Beige, sonst wirken sie wie deaktiviert */
+.form-control, .form-select { background-color: #fff; }
+.form-check-input:checked { background-color: var(--rot); border-color: var(--rot); }
+/* Gefährliche Aktionen (Entfernen, Löschen) dunkler als das Haupt-Rot, damit sie sich von normalen
+   Aktionen abheben; Bootstraps Standard-Rot wäre vom Haupt-Rot kaum zu unterscheiden */
+.btn-danger { --bs-btn-bg: #8f2620; --bs-btn-border-color: #8f2620; --bs-btn-hover-bg: #761f1a; --bs-btn-hover-border-color: #761f1a; --bs-btn-active-bg: #761f1a; --bs-btn-active-border-color: #761f1a; }
+.btn-outline-danger { --bs-btn-color: #8f2620; --bs-btn-border-color: #8f2620; --bs-btn-hover-bg: #8f2620; --bs-btn-hover-border-color: #8f2620; --bs-btn-active-bg: #761f1a; --bs-btn-active-border-color: #761f1a; }

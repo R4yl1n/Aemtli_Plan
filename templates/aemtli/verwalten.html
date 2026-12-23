@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 {% block title %}Ämtli verwalten – Ämtli{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Ämtli verwalten</h1>
+<h1 class="h3 mb-4">⚙️ Ämtli verwalten</h1>
 
 <div class="card shadow-sm mb-4">
   {% if aemtli_liste %}
@@ -10,6 +10,7 @@
     {% for a in aemtli_liste %}
     <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
       <span class="fw-semibold">{{ a.bezeichnung }}</span>
+      <span class="badge text-bg-light border">{{ a.intervall_text }}</span>
       {% if a.beschreibung %}<span class="small text-body-secondary">{{ a.beschreibung }}</span>{% endif %}
       <div class="ms-auto d-flex gap-2">
         <a class="btn btn-sm btn-outline-primary" href="{% url 'aemtli_bearbeiten' a.pk %}">Bearbeiten</a>
@@ -26,7 +27,7 @@
 <div class="card shadow-sm">
   <div class="card-body">
     <h2 class="h5">Neues Ämtli</h2>
-    <p class="small text-body-secondary">Es wird schon für diese Woche zugeteilt und rotiert danach jeden Montag weiter.</p>
+    <p class="small text-body-secondary">Es wird schon für diese Woche zugeteilt und rotiert danach in jeder fälligen Woche weiter.</p>
     <form method="post">{% csrf_token %}
       {% include "includes/formular.html" with form=form %}
       <button class="btn btn-primary" type="submit">Erfassen</button>
