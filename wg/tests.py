@@ -246,6 +246,30 @@ class VerwaltungTests(TestCase):
         self.mm.refresh_from_db()
         self.assertIsNone(self.mm.ausgetreten_am)         # Kein Austritt gesetzt
 
+    def test_entfernen_erneuert_code(self):
+        """PDF US-F1-03/3: Eine entfernte Person kommt mit dem alten Code nicht wieder in die WG.
+        Die übrigen Mitglieder sind davon nicht betroffen."""
+        sara = Mitgliedschaft.objects.create(user=make_user("sara"), wg=self.wg)
+        alt = self.wg.einladungscode
+        self.client.force_login(self.lena)
+        r = self.client.post(reverse("mitglied_entfernen", args=[self.mm.pk]), follow=True)
+        self.assertContains(r, "Der alte Einladungscode ist ungültig")
+        self.wg.refresh_from_db()
+        self.assertNotEqual(self.wg.einladungscode, alt)
+        self.assertEqual(set(self.wg.mitglieder.aktive()), {self.ml, sara})
+        self.client.force_login(self.marco)
+        self.client.post(reverse("wg_beitreten"), {"code": alt})
+        self.assertFalse(Mitgliedschaft.objects.aktive().filter(user=self.marco).exists())
+
+    def test_entfernen_seite_aendert_code_nicht(self):
+        """PDF US-F1-03/3: Die Bestätigungsseite warnt vor dem neuen Code, ändert ihn aber noch nicht."""
+        alt = self.wg.einladungscode
+        self.client.force_login(self.lena)
+        r = self.client.get(reverse("mitglied_entfernen", args=[self.mm.pk]))
+        self.assertContains(r, "Der bisherige Einladungscode ist danach ungültig")
+        self.wg.refresh_from_db()
+        self.assertEqual(self.wg.einladungscode, alt)
+
     def test_mitglied_darf_nicht_entfernen(self):
         """Ein normales Mitglied darf niemanden entfernen."""
         self.client.force_login(self.marco)

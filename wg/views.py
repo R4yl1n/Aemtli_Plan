@@ -120,7 +120,8 @@ def wg_umbenennen(request):
 
 @nur_wg_admin
 def mitglied_entfernen(request, pk):
-    """Admin entfernt ein Mitglied aus der WG. GET zeigt eine Bestätigungsseite, POST führt es aus."""
+    """Admin entfernt ein Mitglied aus der WG. GET zeigt eine Bestätigungsseite, POST führt es aus.
+    Dabei wird auch der Einladungscode erneuert (PDF US-F1-03/3)."""
     # Filter auf die eigene WG: Fremde oder bereits ausgetretene Mitgliedschaften ergeben 404
     m = get_object_or_404(Mitgliedschaft.objects.aktive(), pk=pk, wg=request.wg)
     if _letzter_admin(m):
@@ -128,8 +129,14 @@ def mitglied_entfernen(request, pk):
     elif request.method != "POST":                        # GET ändert nie etwas, sondern fragt nur nach
         return render(request, "wg/entfernen.html", {"mitgliedschaft": m})
     else:
-        m.austreten()                                     # Austritt statt Löschen, damit die Historie erhalten bleibt
-        messages.success(request, f"{m.user.username} wurde entfernt.")
+        # Die entfernte Person kennt den Code und könnte sonst sofort wieder beitreten. Beides in einer
+        # Transaktion, damit nie jemand entfernt ist, während der alte Code noch gilt.
+        with transaction.atomic():
+            m.austreten()                                 # Austritt statt Löschen, damit die Historie erhalten bleibt
+            request.wg.einladungscode = neuer_einladungscode()
+            request.wg.save(update_fields=["einladungscode"])
+        messages.success(request, f"{m.user.username} wurde entfernt. Der alte Einladungscode ist ungültig, "
+                                  "die WG hat jetzt einen neuen.")
     return redirect("wg_detail")
 
 
