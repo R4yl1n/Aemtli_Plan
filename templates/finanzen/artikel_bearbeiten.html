@@ -1,0 +1,17 @@
+{# Artikel der Einkaufsliste bearbeiten (finanzen.views.artikel_bearbeiten, PDF US-F4-01/3). #}
+{% extends "base.html" %}
+{% block title %}Artikel bearbeiten – Ämtli{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">«{{ artikel.bezeichnung }}» bearbeiten</h1>
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" with form=form %}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Speichern</button>
+        <a class="btn btn-outline-secondary" href="{% url 'einkaufsliste' %}">Abbrechen</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

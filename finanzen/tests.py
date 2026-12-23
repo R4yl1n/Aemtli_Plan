@@ -256,6 +256,36 @@ class EinkaufslisteTests(Grundlage):
         self.client.post(reverse("artikel_loeschen", args=[a.pk]))
         self.assertFalse(Artikel.objects.exists())
 
+    def test_artikel_bearbeiten(self):
+        """PDF US-F4-01/3: Bezeichnung und Menge lassen sich ändern, die Liste führt zum Formular."""
+        a = Artikel.objects.create(wg=self.wg, bezeichnung="Brot", menge="1")
+        url = reverse("artikel_bearbeiten", args=[a.pk])
+        self.assertContains(self.client.get(reverse("einkaufsliste")), url)
+        self.assertContains(self.client.get(url), "«Brot» bearbeiten")
+        self.assertRedirects(self.client.post(url, {"bezeichnung": "Vollkornbrot", "menge": "2"}),
+                             reverse("einkaufsliste"))
+        a.refresh_from_db()
+        self.assertEqual((a.bezeichnung, a.menge, a.wg), ("Vollkornbrot", "2", self.wg))
+
+    def test_bearbeiten_ohne_bezeichnung_behaelt_alten_wert(self):
+        """PDF US-F4-01/3: Eine leere Bezeichnung wird abgelehnt."""
+        a = Artikel.objects.create(wg=self.wg, bezeichnung="Brot", menge="1")
+        r = self.client.post(reverse("artikel_bearbeiten", args=[a.pk]), {"bezeichnung": "", "menge": "2"})
+        self.assertTrue(r.context["form"].has_error("bezeichnung"))
+        a.refresh_from_db()
+        self.assertEqual((a.bezeichnung, a.menge), ("Brot", "1"))
+
+    def test_bearbeiten_gesperrt(self):
+        """PDF US-F4-01/3: Artikel einer anderen WG und schon umgewandelte Artikel ergeben 404."""
+        fremd = Artikel.objects.create(wg=WG.objects.create(name="Andere"), bezeichnung="Brot")
+        umgewandelt = Artikel.objects.create(wg=self.wg, bezeichnung="Brot", gekauft_am=timezone.now(),
+                                             gekauft_von=self.sara, ausgabe=self.ausgabe("5.00", self.sara, [self.sara]))
+        for a in (fremd, umgewandelt):
+            r = self.client.post(reverse("artikel_bearbeiten", args=[a.pk]), {"bezeichnung": "Neu", "menge": ""})
+            self.assertEqual(r.status_code, 404)
+            a.refresh_from_db()
+            self.assertEqual(a.bezeichnung, "Brot")
+
     def test_abhaken_mit_person_und_rueckgaengig(self):
         """Abhaken speichert, wer es war; nochmals antippen macht es rückgängig."""
         a = Artikel.objects.create(wg=self.wg, bezeichnung="Brot")

@@ -168,6 +168,19 @@ def artikel_abhaken(request, pk):
 
 
 @nur_wg_mitglied
+def artikel_bearbeiten(request, pk):
+    """Bezeichnung und Menge eines Artikels ändern (PDF US-F4-01/3)."""
+    # Umgewandelte Artikel sind gesperrt: Ihr Name steht schon in der Beschreibung der Ausgabe
+    artikel = get_object_or_404(Artikel, pk=pk, wg=request.wg, ausgabe__isnull=True)
+    form = ArtikelForm(request.POST or None, instance=artikel)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"«{artikel.bezeichnung}» gespeichert.")
+        return redirect("einkaufsliste")
+    return render(request, "finanzen/artikel_bearbeiten.html", {"form": form, "artikel": artikel})
+
+
+@nur_wg_mitglied
 @require_POST
 def artikel_loeschen(request, pk):
     """Artikel von der Liste löschen."""
