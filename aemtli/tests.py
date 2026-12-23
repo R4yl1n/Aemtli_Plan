@@ -348,8 +348,10 @@ class RotationTests(F2Basis):
         self.client.post(reverse("wg_verlassen"))
         self.client.force_login(self.sara)                # Normales Mitglied: Admins sehen Entfallenes zum Umteilen
         r = self.client.get(reverse("aemtli_plan"))
+        # Nur die laufende Woche prüfen: Unter "Nächste Woche für dich" darf der Name zu Recht stehen
+        angezeigt = [z.aemtli.bezeichnung for z in r.context["zuteilungen"]]
         for ämtli in marcos:
-            self.assertNotContains(r, ämtli)
+            self.assertNotIn(ämtli, angezeigt)
         self.assertEqual(self.plan(DIESE_WOCHE)[marcos[0]], "marco")
         woche_planen(self.wg, NAECHSTE_WOCHE)
         self.assertNotIn("marco", self.plan(NAECHSTE_WOCHE).values())
