@@ -59,10 +59,19 @@
 <div class="card shadow-sm">
   <ul class="list-group list-group-flush">
     {% for r in rueckzahlungen %}
-    <li class="list-group-item d-flex gap-2">
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
       <span class="text-body-secondary">{{ r.datum|date:"d.m.Y" }}</span>
       <span>{% if r.von == ich %}Du an {{ r.an.name }}{% else %}{{ r.von.name }} an dich{% endif %}</span>
-      <span class="ms-auto">{{ r.betrag|chf }}</span>
+      {# Betrag und Knopf als Gruppe, damit sie auf dem Handy zusammen umbrechen #}
+      <div class="ms-auto d-flex align-items-center gap-2 text-nowrap">
+        {{ r.betrag|chf }}
+        {% if r.von == ich %}
+        {# Nur eigene Zahlungen. confirm statt eigener Seite, da die Zahlung neu erfasst werden kann #}
+        <form method="post" action="{% url 'rueckzahlung_loeschen' r.pk %}" onsubmit="return confirm('Zahlung wirklich löschen?');">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Zahlung an {{ r.an.name }} löschen">Löschen</button>
+        </form>
+        {% endif %}
+      </div>
     </li>
     {% endfor %}
   </ul>

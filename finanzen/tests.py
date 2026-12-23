@@ -195,6 +195,42 @@ class RueckzahlungTests(Grundlage):
         self.client.force_login(self.lena.user)
         self.assertContains(self.client.get(reverse("finanzen_uebersicht")), "marco an dich")
 
+    def zahlung(self):
+        """Marcos Zahlung von 10.- an Lena, danach sind die beiden quitt."""
+        return Rueckzahlung.objects.create(von=self.marco, an=self.lena, betrag=D("10.00"), datum=timezone.localdate())
+
+    def test_eigene_zahlung_loeschen(self):
+        """PDF US-F3-03/4: Nach dem Löschen einer irrtümlichen Zahlung ist die Schuld wieder offen."""
+        z = self.zahlung()
+        self.assertEqual(saldo_zwischen(self.lena, self.marco), D("0.00"))
+        r = self.client.post(reverse("rueckzahlung_loeschen", args=[z.pk]))
+        self.assertRedirects(r, reverse("finanzen_uebersicht"))
+        self.assertFalse(Rueckzahlung.objects.exists())
+        self.assertEqual(saldo_zwischen(self.lena, self.marco), D("10.00"))
+
+    def test_fremde_zahlung_nicht_loeschbar(self):
+        """PDF US-F3-03/4: Die empfangende Person erhält 403, eine andere WG 404."""
+        url = reverse("rueckzahlung_loeschen", args=[self.zahlung().pk])
+        self.client.force_login(self.lena.user)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        fremd = self.mitglied("fremd", Mitgliedschaft.ADMIN, wg=WG.objects.create(name="Andere"))
+        self.client.force_login(fremd.user)
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertTrue(Rueckzahlung.objects.exists())
+
+    def test_zahlung_loeschen_nur_per_post(self):
+        """PDF US-F3-03/4: Ein blosser Aufruf der Adresse löscht nichts."""
+        r = self.client.get(reverse("rueckzahlung_loeschen", args=[self.zahlung().pk]))
+        self.assertEqual(r.status_code, 405)
+        self.assertTrue(Rueckzahlung.objects.exists())
+
+    def test_loeschen_knopf_nur_bei_eigenen_zahlungen(self):
+        """PDF US-F3-03/4: Marco sieht den Knopf bei seiner Zahlung, Lena als Empfängerin nicht."""
+        url = reverse("rueckzahlung_loeschen", args=[self.zahlung().pk])
+        self.assertContains(self.client.get(reverse("finanzen_uebersicht")), url)
+        self.client.force_login(self.lena.user)
+        self.assertNotContains(self.client.get(reverse("finanzen_uebersicht")), url)
+
 
 class EinkaufslisteTests(Grundlage):
     """US-F4-01 und US-F4-02: Artikel hinzufügen, löschen, abhaken."""

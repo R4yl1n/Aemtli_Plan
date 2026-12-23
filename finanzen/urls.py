@@ -11,6 +11,7 @@ urlpatterns = [
     path("ausgabe/<int:pk>/", views.ausgabe_bearbeiten, name="ausgabe_bearbeiten"),
     path("ausgabe/<int:pk>/loeschen/", views.ausgabe_loeschen, name="ausgabe_loeschen"),
     path("zahlung/neu/", views.rueckzahlung_neu, name="rueckzahlung_neu"),
+    path("zahlung/<int:pk>/loeschen/", views.rueckzahlung_loeschen, name="rueckzahlung_loeschen"),
     path("einkaufsliste/", views.einkaufsliste, name="einkaufsliste"),                   # F4
     path("einkaufsliste/<int:pk>/abhaken/", views.artikel_abhaken, name="artikel_abhaken"),
     path("einkaufsliste/<int:pk>/loeschen/", views.artikel_loeschen, name="artikel_loeschen"),

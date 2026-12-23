@@ -117,6 +117,21 @@ def rueckzahlung_neu(request):
     return render(request, "finanzen/rueckzahlung_form.html", {"form": form})
 
 
+@nur_wg_mitglied
+@require_POST
+def rueckzahlung_loeschen(request, pk):
+    """Irrtümlich erfasste Zahlung löschen, z.B. bei einem Tippfehler im Betrag (PDF US-F3-03/4).
+    Der Saldo stimmt danach von selbst wieder, weil er nie gespeichert wird."""
+    zahlung = get_object_or_404(Rueckzahlung, pk=pk, von__wg=request.wg)  # Fremde WG ergibt 404
+    # "von" ist immer die Person, die erfasst hat. Wer das Geld erhalten hat, darf nicht löschen,
+    # sonst könnte sie eine beglichene Schuld wieder aufleben lassen.
+    if zahlung.von_id != request.mitgliedschaft.id:
+        raise PermissionDenied
+    zahlung.delete()
+    messages.success(request, "Zahlung gelöscht.")
+    return redirect("finanzen_uebersicht")
+
+
 # ---------- F4: Einkaufsliste ----------
 
 @nur_wg_mitglied
