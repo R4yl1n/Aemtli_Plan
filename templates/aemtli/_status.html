@@ -1,2 +1,2 @@
 {# Status als Text mit Symbol, nicht nur als Farbe: Marco hat eine Rot-Grün-Schwäche (US-F2-02/4) #}
-{% if z.erledigt %}<span class="badge text-bg-success">✓ erledigt</span>{% elif z.entfallen %}<span class="badge text-bg-light border">– entfallen</span>{% else %}<span class="badge text-bg-light border">○ offen</span>{% endif %}
+{% if z.erledigt %}<span class="badge text-bg-success">✓ erledigt am {{ z.erledigt_am|date:"d.m.Y" }}</span>{% elif z.entfallen %}<span class="badge text-bg-light border">– entfallen</span>{% else %}<span class="badge text-bg-light border">○ offen</span>{% endif %}

@@ -228,6 +228,16 @@ class AbhakenTests(F2Basis):
         self.assertContains(r, "✓ erledigt")
         self.assertContains(r, self.zustaendig.username)
 
+    def test_andere_sehen_datum_der_erledigung(self):
+        """PDF US-F2-05/2: Im Plan steht bei erledigten Ämtli das Datum, auch für die anderen Mitglieder."""
+        self.client.force_login(self.zustaendig)
+        self.setze("1")
+        self.z.refresh_from_db()
+        # Ortszeit wie in der Vorlage: Kurz nach Mitternacht wäre das UTC-Datum noch der Vortag
+        datum = timezone.localtime(self.z.erledigt_am).strftime("%d.%m.%Y")
+        self.client.force_login(self.andere)
+        self.assertContains(self.client.get(reverse("aemtli_plan")), f"✓ erledigt am {datum}")
+
     def test_rueckgaengig(self):
         """US-F2-03/2"""
         self.client.force_login(self.zustaendig)
